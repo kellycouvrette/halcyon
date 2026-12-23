@@ -535,6 +535,13 @@ Do not add MLS sync or scraping.
 Test public and nonpublic cases, including direct API requests. Confirm that private fields cannot be retrieved. Run relevant checks and show the development result. Wait for approval before production work or the next step.
 ```
 
+Implementation note (2026-12-23): the initial public listing connection
+is implemented in the existing Next.js server-rendered For Sale, For Rent,
+and All Properties pages. A broker saving a record with status `active`
+is the publish approval; public reads select only public listing columns,
+active non-archived records, and signed URLs for selected listing photos.
+Do not expose the Supabase server key or private property/contact data.
+
 ## Prompt 9 — AI property lookup using web search
 
 ```text

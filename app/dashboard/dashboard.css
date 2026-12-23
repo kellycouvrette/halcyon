@@ -29,6 +29,7 @@ body:has(.dashboard-login-screen) {
 .property-tag { border: 1px solid #dedfdd; border-radius: 3px; padding: 4px 7px; color: #666; font-size: 11px; text-transform: capitalize; }
 .property-message { padding: 12px 15px; background: #f1f5f1; border: 1px solid #d8e5d8; border-radius: 4px; }
 .property-error { background: #fff1ef; border-color: #efc9c3; color: #862c1f; }
+.property-publish-note { margin: -10px 0 14px; color: #737878; font-size: 12px; line-height: 1.5; }
 .property-form { padding: 25px; }
 .property-form-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
 .property-form label { display: flex; flex-direction: column; gap: 6px; margin-bottom: 16px; font-size: 12px; font-weight: 700; }
@@ -45,12 +46,14 @@ body:has(.dashboard-login-screen) {
 .property-photo-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; margin: 16px 0 10px; }
 .property-selected-photo { min-width: 0; overflow: hidden; border: 1px solid #e5e5e1; border-radius: 4px; background: #fff; }
 .property-selected-photo > img { display: block; width: 100%; aspect-ratio: 1 / 1; object-fit: cover; background: #f3f3f1; }
+.property-photo-preview-unavailable { display: grid; width: 100%; aspect-ratio: 1 / 1; place-items: center; padding: 12px; background: #f3f3f1; color: #737878; font-size: 11px; text-align: center; }
 .property-selected-photo-info { padding: 8px; }
 .property-selected-photo-info > span { display: block; overflow: hidden; margin-bottom: 8px; font-size: 11px; text-overflow: ellipsis; white-space: nowrap; }
 .property-selected-photo-actions { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
 .property-selected-photo-actions button { padding: 0; border: 0; background: transparent; color: #8c372b; font: inherit; font-size: 11px; cursor: pointer; }
 .property-cover-choice { display: flex !important; flex-direction: row !important; align-items: center; gap: 5px !important; margin: 0 !important; font-size: 10px !important; font-weight: 400 !important; }
 .property-cover-choice input { width: auto; margin: 0; padding: 0; border: 0; border-radius: 0; background: transparent; accent-color: #9c684e; }
+.property-saved-cover-label { color: #8c5a43; font-size: 10px; }
 .property-photo-empty { padding-top: 14px; }
 .property-photo-selection-message { margin: 12px 0 0; color: #862c1f; font-size: 12px; }
 .property-private-fields { border-top: 1px solid #e5e5e1; margin-top: 12px; padding-top: 16px; }

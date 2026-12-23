@@ -1,9 +1,9 @@
 import Link from 'next/link'
 import { saveProperty, archiveProperty } from './actions'
 import { propertyStatuses, type Property } from '@/lib/dashboard-properties'
-import { PhotoSelection } from './photo-selection'
+import { PhotoSelection, type SavedPhoto } from './photo-selection'
 
-export function PropertyForm({ property, nickname, internalNotes, error, photoError, saved }: { property?: Property; nickname?: string | null; internalNotes?: string | null; error?: string; photoError?: string; saved?: boolean }) {
+export function PropertyForm({ property, nickname, internalNotes, savedPhotos = [], error, photoError, saved }: { property?: Property; nickname?: string | null; internalNotes?: string | null; savedPhotos?: SavedPhoto[]; error?: string; photoError?: string; saved?: boolean }) {
   const field = (name: keyof Property, label: string, required = false, type = 'text', step?: string) => <label key={name}>
     <span>{label}</span><input name={name} type={type} required={required} step={step} defaultValue={property?.[name] == null ? '' : String(property[name])} />
   </label>
@@ -11,6 +11,7 @@ export function PropertyForm({ property, nickname, internalNotes, error, photoEr
     {error && <p className="property-message property-error" role="alert">{error}</p>}
     {saved && <p className="property-message" role="status">Property saved.</p>}
     {property?.archived_at && <p className="property-message" role="status">Archived property. It is no longer in the current listings.</p>}
+    <p className="property-publish-note">Set the status to Active to automatically show this listing on its public For Sale or For Rent page. Other statuses remain off the public site.</p>
     <form action={saveProperty} className="property-form">
       {property && <input type="hidden" name="id" value={property.id} />}
       <div className="property-form-grid">
@@ -30,7 +31,7 @@ export function PropertyForm({ property, nickname, internalNotes, error, photoEr
         {field('listing_start_date', 'Listing start date', false, 'date')}
       </div>
       <label><span>Public description</span><textarea name="description" rows={5} defaultValue={property?.description || ''} /></label>
-      <PhotoSelection />
+      <PhotoSelection savedPhotos={savedPhotos} propertyId={property?.id} />
       <div className="property-private-fields">
         <h2>Internal details</h2><p>These details are for the private workspace.</p>
         <label><span>Internal label</span><input name="nickname" defaultValue={nickname || ''} /></label>

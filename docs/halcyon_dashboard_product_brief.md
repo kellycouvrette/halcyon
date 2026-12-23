@@ -545,6 +545,16 @@ URL or slug. - Open house details where applicable.
 Include caching and a clear publish/unpublish mechanism. Do not expose
 the full database to the public website.
 
+Initial dashboard-to-website behavior approved on 2026-12-23: saving a
+property with status `active` is the broker's approval to publish it on
+the matching For Sale or For Rent page. The server sets
+`website_visible = true` for active records and clears it for other
+statuses; public listing queries require active status and exclude
+archived records. Draft, coming-soon, pending, leased, sold, withdrawn,
+and inactive records remain off these public listing pages. Existing
+static listings remain in place and are de-duplicated against dashboard
+records by address until they are intentionally retired.
+
 ------------------------------------------------------------------------
 
 # 6. CRM and relationship management

@@ -20,11 +20,12 @@ export async function saveProperty(form: FormData) {
   const edit = typeof id === 'string' && id.length > 0
   const destination = edit ? `/dashboard/properties/${id}` : '/dashboard/properties/new'
   const photos = form.getAll('photos').filter((entry): entry is File => entry instanceof File && entry.size > 0)
-  const coverIndex = Number(form.get('cover_photo_index') ?? 0)
+  const rawCoverIndex = form.get('cover_photo_index')
+  const coverIndex = typeof rawCoverIndex === 'string' && rawCoverIndex !== '' ? Number(rawCoverIndex) : -1
   if (
     photos.length > maxPhotoCount ||
     photos.some((photo) => !allowedPhotoTypes.has(photo.type) || photo.size > maxPhotoSize) ||
-    (photos.length > 0 && (!Number.isInteger(coverIndex) || coverIndex < 0 || coverIndex >= photos.length))
+    (coverIndex !== -1 && (!Number.isInteger(coverIndex) || coverIndex < 0 || coverIndex >= photos.length))
   ) {
     redirect(`${destination}?photoError=${encodeURIComponent('Choose up to 5 JPEG, PNG, or WebP photos, each no larger than 10 MB.')}`)
   }
@@ -35,10 +36,10 @@ export async function saveProperty(form: FormData) {
   let savingPhotos = false
   try {
     if (edit) {
-      const rows = await propertyRequest<Property[]>(propertyPath(id), { method: 'PATCH', headers: { Prefer: 'return=representation' }, body: JSON.stringify(fields) })
+      const rows = await propertyRequest<Property[]>(propertyPath(id), { method: 'PATCH', headers: { Prefer: 'return=representation' }, body: JSON.stringify({ ...fields, website_visible: fields.status === 'active' }) })
       if (rows.length !== 1) throw new Error('Property not found.')
     } else {
-      const rows = await propertyRequest<Property[]>('properties', { method: 'POST', headers: { Prefer: 'return=representation' }, body: JSON.stringify(fields) })
+      const rows = await propertyRequest<Property[]>('properties', { method: 'POST', headers: { Prefer: 'return=representation' }, body: JSON.stringify({ ...fields, website_visible: fields.status === 'active' }) })
       savedId = rows[0].id
     }
     await propertyRequest('property_private_details?on_conflict=property_id', {
@@ -48,11 +49,13 @@ export async function saveProperty(form: FormData) {
     })
     if (photos.length > 0) {
       savingPhotos = true
-      await propertyRequest(`property_photos?property_id=eq.${savedId}&is_cover=eq.true`, {
-        method: 'PATCH',
-        headers: { Prefer: 'return=minimal' },
-        body: JSON.stringify({ is_cover: false }),
-      })
+      if (coverIndex >= 0) {
+        await propertyRequest(`property_photos?property_id=eq.${savedId}&is_cover=eq.true`, {
+          method: 'PATCH',
+          headers: { Prefer: 'return=minimal' },
+          body: JSON.stringify({ is_cover: false }),
+        })
+      }
       const sortOrderBase = Math.floor(Date.now() / 1000)
       for (const [index, photo] of photos.entries()) {
         const photoId = crypto.randomUUID()
@@ -89,6 +92,9 @@ export async function saveProperty(form: FormData) {
   }
   revalidatePath('/dashboard/properties')
   revalidatePath(`/dashboard/properties/${savedId}`)
+  revalidatePath('/halcyon-properties')
+  revalidatePath('/halcyon-properties/for-sale')
+  revalidatePath('/halcyon-properties/for-rent')
   redirect(`/dashboard/properties/${savedId}?saved=1`)
 }
 

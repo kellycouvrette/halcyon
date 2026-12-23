@@ -3,6 +3,7 @@ import { SubNav } from '@/components/section'
 import { PropertyCard } from '@/components/property-card'
 import { Reveal } from '@/components/reveal'
 import { properties } from '@/lib/site-data'
+import { getPublicProperties } from '@/lib/public-properties'
 
 const propertyNav = [
   { label: 'All Properties', href: '/halcyon-properties' },
@@ -17,8 +18,27 @@ type Props = {
   active: string
 }
 
-export function PropertyListing({ title, subtitle, filter, active }: Props) {
-  const list = filter ? properties.filter((p) => p.status === filter) : properties
+function addressKey(property: (typeof properties)[number]) {
+  return (property.dedupeAddress || property.address)
+    .toLowerCase()
+    .replace(/\b(unit|apt|apartment|suite|ste)\b/g, '')
+    .replace(/[^a-z0-9]/g, '')
+}
+
+export async function PropertyListing({ title, subtitle, filter, active }: Props) {
+  const legacyProperties = filter ? properties.filter((property) => property.status === filter) : properties
+  let dashboardProperties: typeof properties = []
+  try {
+    dashboardProperties = await getPublicProperties(filter)
+  } catch (error) {
+    console.error('Could not load approved dashboard listings for the public website:', error)
+  }
+
+  const listingsByAddress = new Map(legacyProperties.map((property) => [addressKey(property), property]))
+  for (const property of dashboardProperties) {
+    listingsByAddress.set(addressKey(property), property)
+  }
+  const list = [...listingsByAddress.values()]
 
   return (
     <>
