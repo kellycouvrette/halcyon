@@ -42,6 +42,33 @@ anything. Internal notes remain in their own table.
 Photo metadata, property contacts, lookup provenance, status history, open house
 events, and other module-specific tables are deferred to their respective prompts.
 
+Prompt 6 adds `property_photos` metadata only after the migration is applied. The
+corresponding Supabase Storage bucket must be created as a private bucket named
+`property-photos` before uploads are enabled. Storage paths must be scoped under
+the property UUID; deleting a database association must not delete unrelated
+objects. The current development credential boundary remains in force until
+authenticated RLS is approved.
+
+Prompt 6 implementation status: the migration, private upload endpoint, metadata
+validation, cover-photo constraint, and remove-association flow are implemented.
+The prior Turbopack/PostCSS build failure did not reproduce in the user's local
+VS Code PowerShell terminal; that production build is accepted as passing.
+
+## Deferred production access blocker
+
+The current property module deliberately uses the server-only `SUPABASE_SECRET_KEY`
+through `lib/supabase-server.ts`, after the existing development dashboard session
+has been checked. This keeps database transport centralized and keeps authentication
+out of database callers, but the secret key maps to `service_role` and bypasses RLS.
+It is development-only and must not be treated as production authorization.
+
+Before deployment, replace the credential selection in that one transport module
+with a verified authenticated-user access token, add the approved RLS policies and
+authenticated grants, and test reads and mutations (including private notes) as both
+authorized and unauthorized users. Individual property modules should continue to
+call `propertyRequest`; they should not be rewritten for that transition. Do not
+enable broad `anon` access or expose the secret key to browser code.
+
 ## Development configuration
 
 Create or select a dedicated free-tier development project in Supabase. Use

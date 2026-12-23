@@ -1,4 +1,5 @@
 import Image from 'next/image'
+import Link from 'next/link'
 import {
   ArrowRight,
   Building2,
@@ -21,7 +22,7 @@ import { hasDashboardSession, isDashboardLoginConfigured } from '@/lib/dashboard
 
 const navigation = [
   { label: 'Today', icon: LayoutDashboard, active: true },
-  { label: 'Properties', icon: Building2 },
+  { label: 'Properties', icon: Building2, href: '/dashboard/properties' },
   { label: 'CRM & Contacts', icon: UsersRound },
   { label: 'Marketing Studio', icon: Sparkles },
   { label: 'Documents', icon: FileText },
@@ -34,7 +35,7 @@ const navigation = [
 const overview = [
   {
     label: 'Properties',
-    note: 'Property tools are coming next',
+    note: 'Manage your property records',
     icon: Building2,
   },
   {
@@ -50,7 +51,7 @@ const overview = [
 ]
 
 const modules = [
-  { title: 'Properties', detail: 'Keep listing details in one place.', icon: Building2 },
+  { title: 'Properties', detail: 'Keep listing details in one place.', icon: Building2, href: '/dashboard/properties' },
   { title: 'CRM & Contacts', detail: 'Organize relationships and follow-ups.', icon: UsersRound },
   { title: 'Marketing Studio', detail: 'Prepare branded property materials.', icon: Sparkles },
   { title: 'Documents', detail: 'Create flyers and tri-fold drafts.', icon: FileText },
@@ -148,8 +149,8 @@ export default async function DashboardPage({
 
         <div className="dashboard-sidebar-label">WORKSPACE</div>
         <nav className="dashboard-navigation" aria-label="Workspace sections">
-          {navigation.map(({ label, icon: Icon, active }) => (
-            <div
+          {navigation.map(({ label, icon: Icon, active, href }) => (
+            href ? <Link className="dashboard-nav-item" key={label} href={href}><Icon aria-hidden="true" size={18} strokeWidth={1.8} /><span>{label}</span></Link> : <div
               className={`dashboard-nav-item${active ? ' is-active' : ''}`}
               key={label}
               aria-current={active ? 'page' : undefined}
@@ -197,7 +198,7 @@ export default async function DashboardPage({
 
           <div className="dashboard-preview-notice" role="status">
             <span className="dashboard-notice-icon"><LockKeyhole size={16} aria-hidden="true" /></span>
-            <p><strong>Workspace setup is in progress.</strong> No property, contact, or approval data is connected yet, and these sections are not active.</p>
+            <p><strong>Workspace setup is in progress.</strong> Properties are available. Contacts and approvals are not connected yet.</p>
           </div>
 
           <section className="dashboard-overview" aria-label="Workspace overview">
@@ -254,14 +255,14 @@ export default async function DashboardPage({
               <span className="dashboard-section-caption">Available in future steps</span>
             </div>
             <div className="dashboard-module-grid">
-              {modules.map(({ title, detail, icon: Icon }) => (
-                <article className="dashboard-module-card" key={title} aria-disabled="true">
+              {modules.map(({ title, detail, icon: Icon, href }) => (
+                <article className="dashboard-module-card" key={title}>
                   <div className="dashboard-module-icon"><Icon size={19} aria-hidden="true" /></div>
                   <div className="dashboard-module-copy">
                     <h3>{title}</h3>
                     <p>{detail}</p>
                   </div>
-                  <span className="dashboard-coming-soon">Coming later</span>
+                  {href ? <Link className="property-module-link" href={href}>Open properties</Link> : <span className="dashboard-coming-soon">Coming later</span>}
                 </article>
               ))}
             </div>

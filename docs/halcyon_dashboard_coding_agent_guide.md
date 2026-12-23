@@ -244,8 +244,45 @@ security issue is found:
   and verification client were installed outside the project and did not
   add repository dependencies. Use the new publishable and secret API
   keys for future application integration.
-- Prompt 4 is implemented and verified, awaiting user acceptance. Prompt
-  5 has not started.
+- Prompt 4 is implemented and verified.
+
+### Prompt 5 property management (2026-12-23)
+
+- Verification follow-up: Step 5 is **not accepted**. Ordinary property
+  reads and mutations in `lib/dashboard-properties.ts` use
+  `SUPABASE_SECRET_KEY`, which maps to `service_role` and bypasses RLS.
+  The Next.js dashboard session is checked before rendering property pages
+  and before mutation actions, but is not a Supabase-authenticated user
+  session. Current database grants deny `anon` and `authenticated` table
+  access. Changing to RLS-enforced per-user CRUD requires an approved
+  authentication/authorization approach and a follow-up migration.
+- Direct Data API requests with the publishable key returned HTTP 401
+  (`42501`) for GET, POST, and PATCH against both `properties` and
+  `property_private_details`. An initial properties PATCH with an invalid
+  column returned HTTP 400 (`PGRST204`); a PATCH using a valid column
+  returned HTTP 401. Internal notes could not be read through that key.
+- Scanned all 27 files in `.next/static` and 345 Git-tracked files for the
+  configured database secret, database URI, dashboard password, and session
+  signing key. No value was found. `.env.local` is ignored and no files are
+  staged. Future builds should repeat the bundle check before deployment.
+- Added protected property list, create, detail/edit and archive pages under
+  `/dashboard/properties`. Forms cover the core fields in the Prompt 4 schema,
+  including sale/rental category, eight statuses, price/rent, basic specs,
+  description, and private notes in the separate private table.
+- Server actions validate inputs and check the dashboard session before each
+  write. Server-side Supabase Data API requests use `SUPABASE_SECRET_KEY`.
+  Public website data remains on its existing source.
+- Production build and standalone TypeScript check passed. ESLint still finds
+  the pre-existing public-site error and five warnings, with no findings in
+  the new property files.
+- Local HTTP workflow with synthetic data passed create, read, edit, invalid
+  state rejection, signed-out route protection, and archive. Verified the
+  private note was absent from the list and signed-out response. The hosted
+  development record was retained as an archived synthetic fixture, with
+  rental category, inactive status, hidden visibility and updated private
+  note confirmed directly.
+- No browser visual inspection was available. Pending modules such as photos,
+  status history, lookup, and public publishing remain in their later steps.
 
 ### ESLint setup verification (2026-12-23)
 
