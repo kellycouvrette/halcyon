@@ -42,11 +42,12 @@ page (https://vercel.com/pricing) states Hobby is for personal, non-commercial u
 review the plan before running the real-estate business site in production.
 GoDaddy manages the domain, not the Vercel function runtime. No upgrade was made.
 
-Remaining Prompt 11 work: multi-property rental roundup and persistent generated
-asset/job linkage. Earlier claims that all Prompt 11 acceptance criteria were
-complete were inaccurate. Current exports have template version `halcyon-v1`,
-but are not yet persisted in the marketing job tables. Production auth/RLS
-requirements remain blockers. No Prompt 14 work has started.
+The multi-property rental roundup is available at `/dashboard/marketing/roundup`.
+It deterministically includes active rental properties, places four listings on
+each page, and supports preview/PDF download. Generated asset/job persistence
+remains deferred; current exports have template version `halcyon-v1` and are not
+yet persisted in marketing job tables. Production auth/RLS requirements remain
+blockers. No Prompt 14 work has started.
 
 Use this guide together with **`halcyon_dashboard_product_brief.md`**. The product brief defines what the Halcyon dashboard should do. This guide defines how the coding agent must approach the work and provides the prompts to build it incrementally.
 

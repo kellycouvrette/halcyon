@@ -1,0 +1,112 @@
+@import url("../brand.css");
+/*
+ Letter roll-fold — final trim: 11in x 8.5in.
+ Outside L→R: short flap 3.625in, back 3.6875in, cover 3.6875in.
+ Inside (upright) L→R: 3.6875in, 3.6875in, short flap 3.625in.
+ Confirm printer fold/bleed requirements before commercial print.
+*/
+@page { size: 11in 8.5in; margin: 0; }
+body { background: #d7d8d5; }
+.sheet { width: 11in; height: 8.5in; display: grid; background: white; color: var(--ink); position: relative; margin: 16px auto; overflow: hidden; }
+.sheet-outside { grid-template-columns: 3.625in 3.6875in 3.6875in; }
+.sheet-inside { grid-template-columns: 3.6875in 3.6875in 3.625in; }
+.panel { min-width: 0; min-height: 0; overflow: hidden; position: relative; }
+.panel-body { padding: .30in .27in; }
+.panel-body h2 { font: 400 23pt/1.13 var(--serif); letter-spacing: -.015em; margin-bottom: .12in; }
+.panel-body p { font: 400 10.5pt/1.45 var(--sans); margin: 0 0 .13in; overflow-wrap: anywhere; }
+.panel-body .gold-rule { height: 2.5pt; width: .62in; margin: .12in 0 .20in; }
+.panel-body h3 { font: 400 15pt/1.15 var(--serif); margin-bottom: .10in; }
+.photo-placeholder { font-size: 10pt; }
+.label { text-transform: uppercase; letter-spacing: .13em; font: 700 8.4pt/1.3 var(--sans); color: #786422; }
+.print-brand { height: .82in; width: 100%; }
+.print-brand .brand-fallback strong { font-size: 21pt; }
+.print-brand .brand-fallback small { font-size: 7pt; }
+.brand-rule { display: block; border: 0; height: 1pt; background: #d4d2cc; margin: .17in 0; }
+.feature-list { list-style: none; padding: 0; display: grid; gap: .13in; margin: .10in 0 .20in; }
+.feature-list li { position: relative; padding-left: .15in; font: 400 10.8pt/1.38 var(--sans); overflow-wrap: anywhere; }
+.feature-list li::before { content: ""; position: absolute; top: .35em; left: 0; width: .055in; height: .055in; border-radius: 50%; background: var(--gold); }
+.stat-list { display: grid; gap: 0; margin: .20in 0 0; }
+.stat-list > div { display: flex; align-items: baseline; justify-content: space-between; gap: .12in; padding: .105in 0; border-bottom: 1px solid #d8d8d3; }
+.stat-list dt { font: 400 10pt/1.2 var(--sans); color: var(--muted); }
+.stat-list dd { font: 700 11pt/1.2 var(--sans); text-align: right; }
+
+.outside-flap { background: var(--paper); display: grid; grid-template-rows: 2.5in minmax(0,1fr); }
+.flap-photo { width: 100%; height: 100%; }
+.outside-flap .panel-body { padding-top: .23in; }
+.outside-flap .stat-list { margin-top: .16in; }
+.outside-flap .feature-list { gap: .095in; margin-bottom: .12in; }
+
+.outside-back { background: #fff; display: flex; flex-direction: column; align-items: stretch; padding: .37in .29in .29in; }
+.outside-back .print-brand { margin: 0 auto .21in; max-width: 2.90in; }
+.back-heading { font: 400 25pt/1.12 var(--serif); text-align: center; margin: .09in 0 .11in; }
+.back-intro { color: var(--muted); font: 400 10.8pt/1.4 var(--sans); text-align: center; margin: 0 0 .22in; }
+.qr-group { padding: .19in 0; text-align: center; border-top: 1px solid #deded8; border-bottom: 1px solid #deded8; margin-bottom: .22in; }
+.qr-box { width: 1.26in; height: 1.26in; margin: 0 auto .08in; padding: .055in; border: 1px solid #bdbeb7; background: white; overflow: hidden; }
+.qr-box img { width: 100%; height: 100%; object-fit: contain; }
+.qr-placeholder { display: grid; place-content: center; height: 100%; color: #69706b; font-size: 8pt; border: 1px dashed #bdbeb7; text-align: center; padding: 4px; }
+.qr-box:has(img:not([hidden])) .qr-placeholder { display: none; }
+.qr-group p { font: 400 9pt/1.3 var(--sans); color: var(--muted); }
+.agent-contact { text-align: center; }
+.agent-contact h3 { font: 400 19pt/1.15 var(--serif); margin: 0 0 .04in; }
+.agent-contact .agent-role { font: 400 9pt/1.2 var(--sans); color: var(--muted); margin-bottom: .13in; text-transform: uppercase; letter-spacing: .08em; }
+.agent-contact p { font: 400 10.5pt/1.45 var(--sans); margin: .05in 0; overflow-wrap: anywhere; }
+.agent-contact .agent-phone { font-weight: 700; font-size: 13pt; }
+.back-disclosures { margin-top: auto; border-top: 1px solid #d4d2cc; padding-top: .13in; color: #535955; font: 400 8.2pt/1.30 var(--sans); overflow-wrap: anywhere; text-align: center; }
+.back-disclosures p + p { margin-top: .045in; }
+
+.outside-front { background: var(--black); color: white; display: grid; grid-template-rows: 1.24in 3.91in minmax(0,1fr); }
+.front-brand { background: white; padding: .17in .25in; height: 100%; }
+.front-brand .print-brand { height: 100%; }
+.front-photo { height: 100%; }
+.front-photo .photo-placeholder { font-size: 11pt; }
+.front-title { padding: .23in .26in .28in; text-align: center; display: flex; flex-direction: column; justify-content: center; }
+.front-event { font: 700 9pt/1.2 var(--sans); color: var(--gold-light); letter-spacing: .18em; text-transform: uppercase; margin-bottom: .10in; }
+.front-title h1 { font: 400 25pt/1.10 var(--serif); text-transform: uppercase; overflow-wrap: anywhere; }
+.front-title h1[data-length="long"] { font-size: 20pt; }
+.front-city { font: 400 13pt/1.3 var(--serif); text-transform: uppercase; letter-spacing: .03em; margin-top: .08in; }
+.front-title .gold-rule { width: 78%; margin: .13in auto; height: 2.5pt; }
+.front-price { font: 400 19pt/1.15 var(--serif); margin: 0 0 .15in; }
+.front-facts { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: .08in; }
+.front-facts > div { display: grid; gap: .045in; align-content: start; font: 700 12pt/1 var(--sans); }
+.front-facts > div + div { border-left: 1px solid #ffffff50; }
+.front-facts small { color: var(--gold-light); text-transform: uppercase; font: 400 7.6pt/1.2 var(--sans); letter-spacing: .07em; }
+
+.inside-left { display: grid; grid-template-rows: 2.83in minmax(0,1fr); background: white; }
+.inside-left .panel-body { padding-top: .27in; }
+.inside-left .property-description { font: 400 11pt/1.53 var(--sans); margin-bottom: .18in; }
+.inside-left .inside-location { color: var(--muted); font: 400 11pt/1.35 var(--sans); }
+
+.inside-center { display: grid; grid-template-rows: 4.17in 4.33in; background: var(--silver); gap: 0; }
+.inside-center figure + figure { border-top: 5px solid white; }
+.inside-center .photo-placeholder { font-size: 11pt; }
+.inside-right { display: flex; flex-direction: column; background: var(--paper); }
+.inside-right .panel-body { padding-top: .36in; }
+.inside-right .detail-heading { font-size: 25pt; }
+.inside-right .feature-list { margin: .15in 0 .26in; }
+.inside-right .detail-note { color: var(--muted); font-size: 9.5pt; }
+.inside-right .inside-cta { margin-top: auto; padding: .32in .27in .36in; background: var(--black); color: #fff; }
+.inside-cta h3 { font: 400 19pt/1.15 var(--serif); margin-bottom: .10in; }
+.inside-cta .gold-rule { width: .65in; height: 2pt; margin: .13in 0; }
+.inside-cta p { font: 400 10.5pt/1.35 var(--sans); margin: .04in 0; overflow-wrap: anywhere; }
+.inside-cta .cta-phone { font-size: 14pt; font-weight: 700; }
+
+@media screen {
+  .sheet { box-shadow: 0 2px 18px #2222; }
+  .sheet .panel + .panel { box-shadow: -1px 0 0 #8c8d8730; }
+}
+@media print {
+  html, body { width: 11in; padding: 0; margin: 0; background: white; }
+  * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .sheet { margin: 0; box-shadow: none; break-inside: avoid; break-after: page; page-break-after: always; }
+  .sheet:last-child { break-after: auto; page-break-after: auto; }
+}
+/* Revised Halcyon print identity: black, ivory and silver throughout. */
+.sheet .panel, .sheet .front-brand, .sheet .inside-cta { background: #101111; color: #f7f7f4; }
+.sheet .brand-fallback, .sheet .back-intro, .sheet .agent-role, .sheet .back-disclosures, .sheet .qr-group p, .sheet .stat-list dt, .sheet .inside-location, .sheet .detail-note, .sheet .label, .sheet .front-event, .sheet .front-facts small { color: #e1e2df; }
+.sheet .gold-rule, .sheet .feature-list li::before { background: #c6c8c8; }
+.sheet .brand-rule, .sheet .stat-list > div, .sheet .back-disclosures, .sheet .qr-group { border-color: #ffffff40; }
+.sheet .brand-rule { background: #ffffff40; }
+.sheet .inside-center figure + figure { border-color: #101111; }
+.sheet .print-brand img { filter: grayscale(1) brightness(0) invert(1); }
+.sheet .panel-body p, .sheet .feature-list li { font-family: Georgia, 'Times New Roman', serif; }
+.sheet .panel-body h2, .sheet .panel-body h3 { text-transform: uppercase; }

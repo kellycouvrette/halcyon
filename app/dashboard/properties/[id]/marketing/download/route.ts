@@ -3,7 +3,7 @@ import { readFile } from 'node:fs/promises'
 import path from 'node:path'
 import { hasDashboardSession } from '@/lib/dashboard-auth'
 import { propertyPath, propertyRequest } from '@/lib/dashboard-properties'
-import { marketingDocument, validateDraft } from '@/lib/marketing-document'
+import { marketingDocument, printMarketingDocument, validateDraft } from '@/lib/marketing-document'
 import { renderMarketingDocument } from '@/lib/marketing-renderer'
 export const runtime = 'nodejs'
 export const maxDuration = 60
@@ -35,8 +35,17 @@ export async function POST(request: Request, {params}: {params:Promise<{id:strin
     }
     const asset = async (file:string,mime:string) => `data:${mime};base64,${(await readFile(path.join(process.cwd(),'public',file))).toString('base64')}`
     const logo = await asset('er-logo.png','image/png')
+    const headshot = await asset('images/halcyonheadshots/ginger.jpg','image/jpeg')
     const fonts = {serif:await asset('marketing-templates/assets/fonts/PlayfairDisplay_400Regular.ttf','font/ttf'),sans:await asset('marketing-templates/assets/fonts/Lato_400Regular.ttf','font/ttf')}
-    const result = await renderMarketingDocument(marketingDocument(draft,photos,logo,fonts),draft)
+    let html=marketingDocument(draft,photos,logo,fonts)
+    if(draft.template==='trifold'||draft.template==='open-house-mailer'){
+      const filename=draft.template==='trifold'?'04-property-trifold':'05-open-house-mailer'
+      const templateHtml=await readFile(path.join(process.cwd(),'public','marketing-templates','print',`${filename}.html`),'utf8')
+      const templateCss=await readFile(path.join(process.cwd(),'public','marketing-templates','print',draft.template==='trifold'?'trifold.css':'open-house-mailer.css'),'utf8')
+      const brandCss=await readFile(path.join(process.cwd(),'public','marketing-templates','brand.css'),'utf8')
+      html=printMarketingDocument(draft,templateHtml,`${brandCss}\n${templateCss}`,photos,logo,headshot)
+    }
+    const result = await renderMarketingDocument(html,draft)
     if (output === 'download') return new NextResponse(result.file,{headers:{...headers,'Content-Type':result.mime,'Content-Disposition':`attachment; filename="halcyon-${draft.template}.${result.extension}"`}})
     return NextResponse.json({previews:result.previews,previewMime:result.previewMime,width:result.width,height:result.height,extension:result.extension},{headers})
   } catch (error) {
