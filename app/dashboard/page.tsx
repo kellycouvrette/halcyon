@@ -28,7 +28,7 @@ const navigation = [
   { label: 'Marketing Studio', icon: Sparkles, href: '/dashboard/marketing' },
   { label: 'Email drafts', icon: FileText, href: '/dashboard/email' },
   { label: 'Documents', icon: FileText },
-  { label: 'Neighborhood & SEO', icon: MapPin },
+  { label: 'Blog and SEO', icon: MapPin, href: '/dashboard/blog' },
   { label: 'Reviews', icon: Star, href: '/dashboard/reviews' },
   { label: 'Tasks & Approvals', icon: CheckCheck },
   { label: 'Settings', icon: Settings2 },
@@ -45,7 +45,7 @@ const modules = [
   { title: 'CRM & Contacts', detail: 'Organize relationships and follow-ups.', icon: UsersRound },
   { title: 'Marketing Studio', detail: 'Prepare branded property materials.', icon: Sparkles },
   { title: 'Documents', detail: 'Create flyers and tri-fold drafts.', icon: FileText },
-  { title: 'Neighborhood & SEO', detail: 'Plan useful, reviewed content.', icon: MapPin },
+  { title: 'Blog and SEO', detail: 'Create and manage public Living Halcyon posts.', icon: MapPin, href: '/dashboard/blog' },
   { title: 'Reviews', detail: 'Review feedback and response drafts.', icon: Star },
   { title: 'Tasks & Approvals', detail: 'Keep pending decisions together.', icon: CheckCheck },
   { title: 'Settings', detail: 'Workspace preferences and connections.', icon: Settings2 },
@@ -299,7 +299,7 @@ export default async function DashboardPage({
                 <p className="dashboard-section-kicker">YOUR WORKSPACE</p>
                 <h2 id="modules-heading">Tools for the work ahead</h2>
               </div>
-              <span className="dashboard-section-caption">Available in future steps</span>
+              <span className="dashboard-section-caption">Workspace tools</span>
             </div>
             <div className="dashboard-module-grid">
               {modules.map(({ title, detail, icon: Icon, href }) => (
@@ -309,7 +309,7 @@ export default async function DashboardPage({
                     <h3>{title}</h3>
                     <p>{detail}</p>
                   </div>
-                  {href ? <Link className="property-module-link" href={href}>Open properties</Link> : <span className="dashboard-coming-soon">Coming later</span>}
+                  {href ? <Link className="property-module-link" href={href}>Open workspace</Link> : <span className="dashboard-coming-soon">Coming later</span>}
                 </article>
               ))}
             </div>

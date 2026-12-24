@@ -4,14 +4,15 @@ import { ArrowRight } from 'lucide-react'
 import { PageHero } from '@/components/page-hero'
 import { ContactCta } from '@/components/section'
 import { Reveal } from '@/components/reveal'
-import { blogPosts } from '@/lib/site-data'
+import { getBlogPosts } from '@/lib/blog-posts'
 
 export const metadata: Metadata = {
   title: 'Living Halcyon',
   description: 'Real estate tips, market insights, and local knowledge from the Halcyon Real Estate team.',
 }
 
-export default function LivingHalcyonPage() {
+export default async function LivingHalcyonPage() {
+  const blogPosts = await getBlogPosts()
   return (
     <>
       <PageHero
