@@ -2,6 +2,52 @@
 
 ## Purpose
 
+### Rendering verification update (2026-12-23)
+
+Playwright is approved and installed as the only new direct dependency. Prompts
+11/13 now share `lib/marketing-document.ts` and `lib/marketing-renderer.ts`.
+The studio exports actual social PNGs and Letter flyer / two-page landscape
+tri-fold PDFs. Editable drafts and ordered photo selections are submitted to a
+protected server route. Rendered previews and downloads come from the same
+document and rendering pass; editing invalidates a prior preview/download.
+Blank contacts remain draft placeholders; supplied contact/disclosure copy
+requires confirmation. There is no individual public property route, so QR is
+omitted. Print drafts still require printer fold/margin/bleed approval.
+
+Verified with synthetic fixtures: PNG signatures and sizes; actual PDF
+signatures, page counts and MediaBoxes (612x792 and 792x612 points); rendered
+outside tri-fold in Edge's PDF viewer; five unique photo layout; required photo
+and event validation; unconfirmed contact rejection; oversized text rejection.
+Local browser verification passed signed-out export 401, signed-in PNG and PDF
+downloads, preview invalidation after edits, and 390px viewport width. No property
+records were changed by these checks. TypeScript and production build passed.
+Lint still has the existing `components/reveal.tsx` error; rendered PNG previews
+add one intentional raw-image warning. Re-run tests with
+`node scripts/verify-marketing.cjs` and (local server on port 3000)
+`node scripts/verify-marketing-ui.cjs`.
+
+Local Windows rendering uses installed Microsoft Edge. Vercel cloud rendering
+is NOT verified/configured: stock Chromium is not assumed to fit the standard
+250 MB function bundle; Hobby memory is 2 GB. No paid service, compressed
+Chromium package, cloud browser, DNS change, or production deployment was added.
+The route requires an explicitly configured browser on Vercel and otherwise
+returns a visible setup error. Only one render per process runs at once; previews
+and files are kept in memory, with no permanent asset storage, and responses over
+4 MB are rejected. Hosting-wide concurrency/memory and real Linux deployment
+remain to be tested. Browser packaging will need review before deployment.
+
+Hosting references: https://vercel.com/docs/functions/limitations and
+https://vercel.com/docs/functions/configuring-functions/memory . Vercel's pricing
+page (https://vercel.com/pricing) states Hobby is for personal, non-commercial use;
+review the plan before running the real-estate business site in production.
+GoDaddy manages the domain, not the Vercel function runtime. No upgrade was made.
+
+Remaining Prompt 11 work: multi-property rental roundup and persistent generated
+asset/job linkage. Earlier claims that all Prompt 11 acceptance criteria were
+complete were inaccurate. Current exports have template version `halcyon-v1`,
+but are not yet persisted in the marketing job tables. Production auth/RLS
+requirements remain blockers. No Prompt 14 work has started.
+
 Use this guide together with **`halcyon_dashboard_product_brief.md`**. The product brief defines what the Halcyon dashboard should do. This guide defines how the coding agent must approach the work and provides the prompts to build it incrementally.
 
 The goal is to implement the product brief faithfully, safely, and in small verified steps—not to redesign the product or invent a new architecture.
@@ -170,9 +216,11 @@ security issue is found:
    will provide the value later. Never commit a real key. Track an empty
    placeholder in `.env.example`; use the ignored `.env.local` for real
    development secrets, not a tracked `.env`.
-- **Email:** Gmail API with official OAuth. Use a dedicated test Gmail
-   account during development if available. Never store mailbox
-   passwords. Require explicit human approval before sending.
+- **Email:** Resend REST API with `RESEND_API_KEY` and `EMAIL_FROM` held
+   server-side. Development requires `EMAIL_TEST_MODE=true` and restricts
+   delivery to `EMAIL_TEST_RECIPIENT`; use `onboarding@resend.dev`. Require
+   explicit human approval before sending. Do not change DNS or configure the
+   production sender domain in Prompt 17.
 - **CRM schedule:** 3:00 AM `America/Los_Angeles` local time. Initial
    free scheduler is a GitHub Actions scheduled workflow, with
    timezone-aware application checks and idempotency. GitHub scheduling
@@ -246,9 +294,12 @@ security issue is found:
   keys for future application integration.
 - Prompt 4 is implemented and verified.
 
-### Prompt 5 property management (2026-12-23)
+### Prompt 5 property management (2026-12-23; user accepted for current development use)
 
-- Verification follow-up: Step 5 is **not accepted**. Ordinary property
+- Verification follow-up: the user accepts Prompt 5 based on their workflow
+  testing and directs that the implementation remain as-is. The following
+  security finding remains an explicit pre-deployment blocker; acceptance
+  does not mean this credential model is production-safe. Ordinary property
   reads and mutations in `lib/dashboard-properties.ts` use
   `SUPABASE_SECRET_KEY`, which maps to `service_role` and bypasses RLS.
   The Next.js dashboard session is checked before rendering property pages
@@ -271,7 +322,9 @@ security issue is found:
   description, and private notes in the separate private table.
 - Server actions validate inputs and check the dashboard session before each
   write. Server-side Supabase Data API requests use `SUPABASE_SECRET_KEY`.
-  Public website data remains on its existing source.
+  At the time Prompt 5 was implemented, public website data remained on its
+  existing source; the later Prompt 8 follow-up connects listing pages to
+  active database records.
 - Production build and standalone TypeScript check passed. ESLint still finds
   the pre-existing public-site error and five warnings, with no findings in
   the new property files.
@@ -281,8 +334,9 @@ security issue is found:
   development record was retained as an archived synthetic fixture, with
   rental category, inactive status, hidden visibility and updated private
   note confirmed directly.
-- No browser visual inspection was available. Pending modules such as photos,
-  status history, lookup, and public publishing remain in their later steps.
+- No browser visual inspection was available at that checkpoint. Photo
+  management and a first public listing connection were added later; property
+  status history and AI lookup remain unimplemented.
 
 ### ESLint setup verification (2026-12-23)
 
@@ -304,7 +358,90 @@ security issue is found:
 - Changed package files, ESLint configuration, and this guide only. Kept
   pnpm files, public-site source, dashboard styling, and sign-in unchanged.
 - Stopped after verification. Existing lint violations remain for review;
-  no subsequent implementation prompt has started.
+  subsequent work is recorded below.
+
+### Prompt 6 property photos and Prompt 8 website connection (2026-12-23; user accepted current behavior)
+
+- Prompt 6 photo upload/display is implemented and manually verified by the
+  user. The dashboard accepts up to five JPEG/PNG/WebP files per save (10 MB
+  each), previews selections, stores private objects and metadata, marks a
+  cover image, and displays saved images using short-lived signed URLs.
+- The user tested saved-photo display and confirmed it works, and accepts
+  Prompt 6 as-is for current use. Remaining enhancement gaps are noted, not
+  treated as blockers to the user's acceptance: saved-photo
+  ordering/reordering and editing alt text/usage notes are not available in
+  the UI; a user cannot promote an already-saved additional photo to cover
+  without uploading it again. Photo associations can be removed.
+- Prompt 8's initial connection is implemented in the existing server-rendered
+  All Properties, For Sale, and For Rent routes. Reads select listing fields
+  only, filter to active non-archived properties (and category where relevant),
+  and display a signed cover-photo URL. Saving with Active is the current
+  publish action; saving another status removes it from the public feed. The
+  routes render dynamically, retain the legacy static cards, and de-duplicate
+  by normalized address. The user manually confirmed the public listing flow.
+- The user tested the public listing flow, confirmed it works, and accepts the
+  current Prompt 8 connection as-is. Known scope limitations remain: there is
+  no separate public feed/API route,
+  no independent publish/unpublish approval control beyond Active status, and
+  the requested automated direct-public/private-response test suite has not
+  been completed. The server-side listing read currently uses the same
+  service-role transport flagged under Prompt 5, so production authorization
+  remains a blocker.
+- Supabase Storage data operation: 17 exact-address-matched local cover assets
+  were uploaded to the private `property-photos` bucket and set as covers.
+  Every record and signed image URL was verified. Six files were left
+  unattached because no corresponding property record exists yet:
+  `9th.webp`, `capilla.webp`, `concord.webp`, `wanesta.webp`, `coyote.webp`,
+  and `provision.webp`. These require matching property records/address
+  confirmation; no speculative records were created.
+- TypeScript, targeted ESLint for the touched listing/property files, production
+  build, and `git diff --check` passed for the listing connection. This does not
+  constitute production deployment or full Prompt 8 security acceptance.
+- Sequence checkpoint before Prompt 7: Prompt 7 was next. The latest status is
+  recorded below. Prompt 8 is user-accepted for development use; Prompt 3
+  remains superseded. Do not deploy until the authentication/authorization
+  blocker is resolved.
+
+### Prompt 7 property status history and events (2026-12-23; user accepted)
+
+- Added `property_status_history`, including a baseline status entry for each
+  pre-existing property and an automatic database trigger for new properties
+  and status changes. Ordinary edits do not create history entries.
+- Added property event scheduling for open houses and other dated events.
+  Dashboard-created events are private, stored with `America/Los_Angeles`
+  timezone metadata, and displayed in Pacific local time. Exact duplicate
+  events for the same property/type/start time and invalid event end times are
+  rejected. Events can be removed from the property detail screen.
+- The configured development database already had Prompt 7 tables and a
+  registered `20261223000400` migration whose event schema included timezone
+  and privacy columns, unlike the local migration file initially found in the
+  repository. The additive `20261223000500_standardize_property_event_timezone`
+  migration aligns the repo's clean-install schema and existing development
+  schema without altering or deleting existing records; it has been applied
+  and is recorded remotely.
+- `supabase/tests/property_history_events.sql` passed against the development
+  database. It checked browser-role table grants/RLS, baseline and changed
+  statuses, no history row for a non-status edit, invalid status rejection,
+  event creation, duplicate rejection, invalid time ordering, Pacific time
+  conversion, and rollback/cleanup of synthetic data.
+- Standalone Pacific-time checks passed for summer/winter offsets, a DST-gap
+  rejection, a DST-overlap valid time, and rendered local formatting.
+  Standalone TypeScript, targeted ESLint, production build, and
+  `git diff --check` passed.
+- The user manually confirmed they can add and remove events, see event records
+  in Supabase, and change property status. Prompt 7 is accepted by the user.
+  No automatic communications or public publishing were added by Prompt 7.
+- Prompt 7 is complete and accepted by the user after manual testing.
+- Prompt 9 (AI property lookup) is intentionally skipped in the current
+  sequence at the user's direction; it remains an optional deferred feature,
+  not a prerequisite for Prompts 10–13. Those steps can use manually entered
+  and broker-confirmed property records, which remain the authoritative source.
+  Do not implement Prompt 9 unless the user later asks.
+- The user confirmed that Prompts 10–13 can be considered without Prompt 9,
+  but explicitly directed not to start any of them yet. Wait for their next
+  instruction.
+  Prompt 8 is accepted by the user for current development use; its documented
+  production authorization blocker remains in force.
 
 Maintain or update a small implementation record in the repository, if one does not already exist and adding it does not conflict with project conventions. It should include:
 
@@ -322,7 +459,7 @@ Do not create duplicate documentation files if an appropriate project record alr
 
 # Part 2 — Step-by-step prompts for the coding agent
 
-Use these prompts in order. Send **one prompt at a time**. After each step, review the agent's report and the actual result. Only then send the next prompt.
+Use these prompts in order, honoring any explicit user-approved deferrals (Prompt 3 is superseded; Prompt 9 is currently skipped). Send **one prompt at a time**. After each step, review the agent's report and the actual result. Only then send the next prompt.
 
 The prompts assume the product brief is available in the repository root as `halcyon_dashboard_product_brief.md`. If it is somewhere else, tell the agent the correct path.
 
@@ -544,6 +681,11 @@ Do not expose the Supabase server key or private property/contact data.
 
 ## Prompt 9 — AI property lookup using web search
 
+Status: intentionally deferred by the user on 2026-12-23. This is an
+optional convenience only; manual property entry and broker confirmation
+remain supported. Prompts 10–13 may proceed without Prompt 9 after explicit
+user approval. Do not start Prompt 9 unless the user later requests it.
+
 ```text
 Implement only the optional AI-assisted property lookup described in the product brief.
 
@@ -618,7 +760,7 @@ Requirements:
 
 Do not implement automatic social publishing. Downloads and copyable captions are sufficient for this stage.
 
-Build and verify one template at a time. Inspect actual rendered output at its intended aspect ratio. Test missing photos, long addresses, long text, rental/sale variations, and mobile preview. Report evidence and wait for approval before adding the next template.
+Refer to and verify one template at a time. Inspect actual rendered output at its intended aspect ratio. Test missing photos, long addresses, long text, rental/sale variations, and mobile preview. Report evidence and wait for approval before adding the next template.
 ```
 
 ## Prompt 12 — AI-assisted marketing copy
@@ -694,7 +836,7 @@ Use the existing approved schema and architecture. Avoid unrelated refactoring. 
 ```
 
 ## Prompt 15 — Interaction timeline and tasks
-
+SKIPPING
 ```text
 Implement only the CRM interaction timeline and task/reminder functionality specified in the product brief.
 
@@ -746,7 +888,7 @@ Test date boundaries, time zones, duplicate prevention, retry behavior, and fail
 ## Prompt 17 — Email provider connection and safe sending
 
 ```text
-Implement only the approved Gmail integration using the official Gmail API and OAuth. Use a dedicated test Gmail account during development if available. Do not switch providers without approval.
+Implement only the approved Resend REST API integration. Use the configured development sender and test recipient; do not configure production DNS or sender domains.
 
 Requirements:
 - Use the provider's official supported authentication/API approach.
@@ -766,6 +908,15 @@ Present the integration plan and required permissions before implementing. After
 ```
 
 ## Prompt 18 — Campaign and email-draft workflows
+
+Implementation note: campaign drafts use deterministic, server-side HTML
+templates in `lib/email-campaign-templates.ts`; they do not require an
+OpenAI API key and remain the permanent fallback for supported reminder types.
+The protected daily CRM check creates editable drafts for eligible birthday,
+home-purchase-anniversary, holiday, follow-up, and open-house reminders. The
+dashboard supports preview, edit, approve, reject, and send through the Prompt
+17 Resend workflow. Test mode, consent, unsubscribe, suppression, and
+idempotency checks still apply at both draft and send time.
 
 ```text
 Implement only the campaign and email-draft workflows specified in the product brief.
@@ -812,6 +963,17 @@ Test source attribution, editing/removal, preview, archive behavior, and approva
 
 ```text
 Implement only the Google review workflow described in the product brief, and only using official supported Google Business Profile APIs if the account and API access are eligible.
+
+Implementation note: Prompt 20 currently uses synthetic review rows and a
+manual disconnected state. Review requests use the existing deterministic email
+draft, approval, consent, suppression, test-mode, and Resend workflows. Live
+Google synchronization and public response publishing are intentionally not
+enabled until official OAuth access and API permissions are approved.
+
+The milestone extension uses `contact_milestones` and the existing daily CRM
+check. Buyer closings, seller closings, and owner lease-ups are eligible after
+seven days; tenant lease starts after fourteen days. Imported milestones must
+be marked ineligible, and each milestone ID is the one-time idempotency key.
 
 Do not scrape Google pages or use unofficial browser automation. Do not assume API access is available.
 

@@ -16,11 +16,12 @@ export default async function PropertiesLayout({ children }: { children: React.R
       <nav className="dashboard-navigation" aria-label="Workspace sections">
         <Link className="dashboard-nav-item" href="/dashboard">Today</Link>
         <Link className="dashboard-nav-item is-active" href="/dashboard/properties" aria-current="page">Properties</Link>
-        <div className="dashboard-nav-item" aria-disabled="true">CRM & Contacts <span className="dashboard-nav-status">Soon</span></div>
-        <div className="dashboard-nav-item" aria-disabled="true">Marketing Studio <span className="dashboard-nav-status">Soon</span></div>
+        <Link className="dashboard-nav-item" href="/dashboard/contacts">CRM & Contacts</Link>
+        <Link className="dashboard-nav-item" href="/dashboard/marketing">Marketing Studio</Link>
+        <Link className="dashboard-nav-item" href="/dashboard/email">Email drafts</Link>
+        <Link className="dashboard-nav-item" href="/dashboard/reviews">Reviews</Link>
         <div className="dashboard-nav-item" aria-disabled="true">Documents <span className="dashboard-nav-status">Soon</span></div>
         <div className="dashboard-nav-item" aria-disabled="true">Neighborhood & SEO <span className="dashboard-nav-status">Soon</span></div>
-        <div className="dashboard-nav-item" aria-disabled="true">Reviews <span className="dashboard-nav-status">Soon</span></div>
         <div className="dashboard-nav-item" aria-disabled="true">Tasks & Approvals <span className="dashboard-nav-status">Soon</span></div>
         <div className="dashboard-nav-item" aria-disabled="true">Settings <span className="dashboard-nav-status">Soon</span></div>
       </nav>

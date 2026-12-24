@@ -176,7 +176,7 @@ replace these choices without asking.
 | Authentication | Single-account username/password checked by Next.js server code | Expected credentials are `DASHBOARD_USERNAME` and `DASHBOARD_PASSWORD`; sign sessions with `DASHBOARD_SESSION_SECRET`. Keep all three server-only and configure them in `.env.local` or Vercel environment settings. No registration or Supabase Auth. |
 | File storage | Supabase Storage free tier | Private-by-default property media and generated assets; expose only explicitly approved public outputs. |
 | AI | OpenAI API | API usage is an expected paid exception. Keep `OPENAI_API_KEY` server-side and configurable through environment variables. |
-| Email | Gmail API using official OAuth | Use a dedicated test Gmail account during development if available. Do not store mailbox passwords. Require explicit human approval before each send. |
+| Email | Resend REST API using a server-side API key | Development uses `onboarding@resend.dev`, `EMAIL_TEST_MODE=true`, and a single test recipient. Require explicit human approval before each send. Do not configure production DNS in this step. |
 | Scheduled CRM check | GitHub Actions scheduled workflow, using the repository's available free allowance | Target 3:00 AM `America/Los_Angeles`; use a timezone-aware application check and idempotency. GitHub schedules are best-effort and may be delayed; they do not provide a precise-time/SLA guarantee. Revisit only if stronger reliability is required. |
 | Social/document rendering | Deterministic HTML/CSS; use Playwright for PDF/image rendering if needed | Confirm runtime compatibility before adding dependencies. Never create final text-heavy property graphics as uncontrolled flat AI images. |
 | Hosting and domain | Existing Next.js application deployed on Vercel; domain managed at GoDaddy | Preserve the current Vercel deployment. GoDaddy remains the registrar/DNS manager; domain routing to Vercel is separate from application/database hosting. Do not change production DNS or deployment settings without explicit approval. |
@@ -232,7 +232,7 @@ limits in:
     API compliance.
 
 Minimize recurring expenses by using the approved free tiers, existing
-hosting where suitable, Gmail's official API, and deterministic HTML/CSS
+    hosting where suitable, the approved Resend REST API, and deterministic HTML/CSS
 rendering. Use OpenAI only for tasks that benefit from it. Avoid Redis
 and additional paid infrastructure until a demonstrated need justifies
 reconsidering the stack. Report free-tier limitations or likely paid
@@ -274,7 +274,7 @@ CRON_SECRET=
 Do not commit real `.env` files, API keys, OAuth tokens, service-role
 keys, dashboard credentials, session secrets, cron secrets, or client
 data. `SUPABASE_SECRET_KEY`, `SUPABASE_DB_URL`, `DASHBOARD_USERNAME`,
-`DASHBOARD_PASSWORD`, `DASHBOARD_SESSION_SECRET`, Gmail OAuth
+`DASHBOARD_PASSWORD`, `DASHBOARD_SESSION_SECRET`, Resend API
 secrets/tokens, `OPENAI_API_KEY`, and `CRON_SECRET` are server-only.
 
 ------------------------------------------------------------------------
@@ -679,19 +679,23 @@ applicable requirements for each campaign type.
 
 ## 6.6 Email integration
 
-Use the Gmail API with official OAuth for the broker's Gmail account.
-Use a dedicated test Gmail account during development if available; a
-separate low-risk test account may be used if the broker's mailbox is not
-ready. Do not store email passwords or send to real recipients during
-testing.
+Use the official Resend REST API with a server-side API key. Development uses
+`onboarding@resend.dev`, `EMAIL_TEST_MODE=true`, and restricts delivery to
+`EMAIL_TEST_RECIPIENT`. Do not send to real client recipients during testing.
 
-If using an email delivery service instead: - Verify the Halcyon sending
-domain. - Configure SPF, DKIM, and DMARC. - Ensure reply handling and
-sender identity are clear. - Store delivery status and failures. -
-Provide unsubscribe and suppression handling.
+Production Resend use requires an approved Halcyon sending domain, SPF, DKIM,
+and DMARC configuration. This step does not modify DNS. Store delivery status
+and failures and provide unsubscribe and suppression handling.
 
-Do not store email passwords. Use OAuth or a provider-supported secure
+Keep the Resend API key server-side and use the provider-supported REST
 credential mechanism.
+
+Deterministic campaign templates are the baseline implementation for CRM email
+drafts and must remain available without an OpenAI API key. The daily CRM check
+may create editable drafts for supported birthday, holiday, home-purchase
+anniversary, follow-up, and open-house reminders. Each draft remains subject to
+recipient eligibility, consent, suppression, explicit broker approval, and
+duplicate-prevention checks before Resend delivery.
 
 ------------------------------------------------------------------------
 
@@ -965,6 +969,17 @@ workflow after appropriate client milestones.
 If official API integration is not available, provide a reliable
 manual/notification-based fallback. Do not scrape Google Maps or Google
 Business Profile pages.
+
+Current implementation uses a manual disconnected workspace with synthetic
+review fixtures. Live synchronization and public response publishing require
+an approved Google Cloud project, OAuth credentials, an authorized Business
+Profile account/location, and the official review-management permissions.
+
+Review-request automation uses explicit contact milestones: buyer closing,
+seller closing, and owner lease-up trigger seven days after the milestone;
+tenant lease start triggers fourteen days after. Each completed milestone can
+produce at most one request. Imported historical milestones are marked
+ineligible and do not trigger drafts automatically.
 
 ## 10.3 Review generation
 

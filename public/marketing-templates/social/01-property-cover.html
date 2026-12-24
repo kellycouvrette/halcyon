@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Property cover | Halcyon</title>
+  <link rel="stylesheet" href="social.css">
+</head>
+<body>
+  <!-- Capture only #artwork at 1080 × 1080. Sample text is illustrative. -->
+  <main id="artwork" class="artwork property-hero" data-template="property-cover">
+    <figure class="photo hero-photo"><img data-asset="property.coverPhoto" alt="" hidden><div class="photo-placeholder" aria-hidden="true"><span>Cover photograph</span></div></figure>
+    <div class="hero-scrim"></div>
+    <div class="brand-lockup hero-brand"><img data-asset="brand.logoHorizontal" alt="Halcyon Real Estate Services" hidden><div class="brand-fallback"><strong>HALCYON</strong><small>REAL ESTATE SERVICES</small></div></div>
+    <section class="hero-content">
+      <p data-field="event.label" class="hero-event" hidden>Open house</p>
+      <h1 data-field="property.streetAddress" class="hero-address" >133 Example Lane</h1>
+      <p data-field="property.cityStateZip" class="hero-city" >Poway, CA 92064</p>
+      <div class="gold-rule"></div>
+      <p data-field="property.priceDisplay" class="hero-price" >$5,250 / Month</p>
+      <p data-field="event.dateTimeDisplay" class="hero-date" hidden>Sunday, 1–4 PM</p>
+      <div class="hero-facts">
+        <div class="hero-fact"><i class="fact-icon icon-bed" aria-hidden="true"></i><span data-field="property.bedsDisplay" >5 BEDS</span></div>
+        <div class="hero-fact"><i class="fact-icon icon-bath" aria-hidden="true"></i><span data-field="property.bathsDisplay" >3 BATHS</span></div>
+        <div class="hero-fact"><i class="fact-icon icon-area" aria-hidden="true"></i><span data-field="property.sqftDisplay" >2,085 SQFT</span></div>
+      </div>
+    </section>
+    <footer class="contact-band"><span data-field="broker.name" >Ginger Couvrette</span><span data-field="broker.phone" >858-243-5304</span><span data-field="broker.email" >gingercouvrette@yahoo.com</span><span data-field="broker.licenseDisplay" >CalDRE# 01915672</span></footer>
+  </main>
+</body>
+</html>

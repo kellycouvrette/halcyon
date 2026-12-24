@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Available rentals | Halcyon</title>
+  <link rel="stylesheet" href="social.css">
+</head>
+<body>
+  <!-- One graphic holds 1–4 rentals. Repeat with extra pages above 4. -->
+  <main id="artwork" class="artwork rental-roundup" data-template="rental-roundup">
+    <header class="roundup-header">
+      <figure class="photo "><img data-asset="roundup.headerPhoto" alt="" hidden><div class="photo-placeholder" aria-hidden="true"><span>Banner photograph</span></div></figure>
+      <div class="header-scrim"></div>
+      <div class="roundup-title"><h1>Available Rentals</h1><p>Halcyon Real Estate</p></div>
+    </header>
+    <section class="rental-list" data-count="4">
+      <article class="rental-row" data-repeat="rentals" data-index="0">
+        <figure class="photo rental-photo"><img data-asset="rentals.0.coverPhoto" alt="" hidden><div class="photo-placeholder" aria-hidden="true"><span>Listing photo</span></div></figure>
+        <div class="rental-copy">
+          <h2 data-field="rentals.0.displayAddress" class="rental-address" >101 Example Road, Poway, CA 92064</h2>
+          <div class="rental-facts"><span data-field="rentals.0.bedsDisplay" >5 beds</span><span data-field="rentals.0.bathsDisplay" >3.5 baths</span><span data-field="rentals.0.sqftDisplay" >3,167 sqft</span><span data-field="rentals.0.priceDisplay" class="rental-price" >$6,970/mo</span></div>
+          <p data-field="rentals.0.shortDescription" class="rental-description" >Spacious living areas, generous outdoor space, and room to gather. A welcoming home with flexible spaces throughout.</p>
+        </div>
+      </article>
+      <article class="rental-row" data-repeat="rentals" data-index="1">
+        <figure class="photo rental-photo"><img data-asset="rentals.1.coverPhoto" alt="" hidden><div class="photo-placeholder" aria-hidden="true"><span>Listing photo</span></div></figure>
+        <div class="rental-copy">
+          <h2 data-field="rentals.1.displayAddress" class="rental-address" >202 Sample Avenue, San Diego, CA 92104</h2>
+          <div class="rental-facts"><span data-field="rentals.1.bedsDisplay" >2 beds</span><span data-field="rentals.1.bathsDisplay" >1 bath</span><span data-field="rentals.1.sqftDisplay" >884 sqft</span><span data-field="rentals.1.priceDisplay" class="rental-price" >$3,750/mo</span></div>
+          <p data-field="rentals.1.shortDescription" class="rental-description" >An inviting updated home with classic architectural details, beautiful flooring, and comfortable outdoor living.</p>
+        </div>
+      </article>
+      <article class="rental-row" data-repeat="rentals" data-index="2">
+        <figure class="photo rental-photo"><img data-asset="rentals.2.coverPhoto" alt="" hidden><div class="photo-placeholder" aria-hidden="true"><span>Listing photo</span></div></figure>
+        <div class="rental-copy">
+          <h2 data-field="rentals.2.displayAddress" class="rental-address" >303 Demo Way, Oceanside, CA 92057</h2>
+          <div class="rental-facts"><span data-field="rentals.2.bedsDisplay" >2 beds</span><span data-field="rentals.2.bathsDisplay" >2 baths</span><span data-field="rentals.2.sqftDisplay" >1,092 sqft</span><span data-field="rentals.2.priceDisplay" class="rental-price" >$2,995/mo</span></div>
+          <p data-field="rentals.2.shortDescription" class="rental-description" >Bright townhome with a comfortable living room, a relaxing covered patio, and a well-equipped kitchen.</p>
+        </div>
+      </article>
+      <article class="rental-row" data-repeat="rentals" data-index="3">
+        <figure class="photo rental-photo"><img data-asset="rentals.3.coverPhoto" alt="" hidden><div class="photo-placeholder" aria-hidden="true"><span>Listing photo</span></div></figure>
+        <div class="rental-copy">
+          <h2 data-field="rentals.3.displayAddress" class="rental-address" >404 Example Street #13, El Cajon, CA 92019</h2>
+          <div class="rental-facts"><span data-field="rentals.3.bedsDisplay" >2 beds</span><span data-field="rentals.3.bathsDisplay" >1 bath</span><span data-field="rentals.3.sqftDisplay" >800 sqft</span><span data-field="rentals.3.priceDisplay" class="rental-price" >$1,935/mo</span></div>
+          <p data-field="rentals.3.shortDescription" class="rental-description" >A light-filled upper-level home with easy-care floors and a practical layout. Contact us for availability.</p>
+        </div>
+      </article>
+    </section>
+    <footer class="roundup-footer"><span data-field="broker.website" >HALCYONCA.COM</span><span data-field="broker.phone" >858-243-5304</span><span data-field="broker.licenseDisplay" >CalDRE# 01915672</span></footer>
+  </main>
+</body>
+</html>

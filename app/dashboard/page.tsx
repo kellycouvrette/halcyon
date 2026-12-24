@@ -19,35 +19,25 @@ import {
 } from 'lucide-react'
 import { login, logout } from './actions'
 import { hasDashboardSession, isDashboardLoginConfigured } from '@/lib/dashboard-auth'
+import { propertyRequest } from '@/lib/dashboard-properties'
 
 const navigation = [
   { label: 'Today', icon: LayoutDashboard, active: true },
   { label: 'Properties', icon: Building2, href: '/dashboard/properties' },
-  { label: 'CRM & Contacts', icon: UsersRound },
-  { label: 'Marketing Studio', icon: Sparkles },
+  { label: 'CRM & Contacts', icon: UsersRound, href: '/dashboard/contacts' },
+  { label: 'Marketing Studio', icon: Sparkles, href: '/dashboard/marketing' },
+  { label: 'Email drafts', icon: FileText, href: '/dashboard/email' },
   { label: 'Documents', icon: FileText },
   { label: 'Neighborhood & SEO', icon: MapPin },
-  { label: 'Reviews', icon: Star },
+  { label: 'Reviews', icon: Star, href: '/dashboard/reviews' },
   { label: 'Tasks & Approvals', icon: CheckCheck },
   { label: 'Settings', icon: Settings2 },
 ]
 
 const overview = [
-  {
-    label: 'Properties',
-    note: 'Manage your property records',
-    icon: Building2,
-  },
-  {
-    label: 'Approvals',
-    note: 'Your review queue will appear here',
-    icon: CheckCheck,
-  },
-  {
-    label: 'Follow-ups',
-    note: 'Daily reminders are not connected yet',
-    icon: CalendarDays,
-  },
+  { label: 'Properties', icon: Building2 },
+  { label: 'Approvals', icon: CheckCheck },
+  { label: 'Follow-ups', icon: CalendarDays },
 ]
 
 const modules = [
@@ -64,7 +54,7 @@ const modules = [
 export default async function DashboardPage({
   searchParams,
 }: {
-  searchParams: Promise<{ error?: string }>
+  searchParams: Promise<{ error?: string; showResolved?: string }>
 }) {
   const [sessionValid, params] = await Promise.all([hasDashboardSession(), searchParams])
 
@@ -128,6 +118,47 @@ export default async function DashboardPage({
       </section>
     )
   }
+
+  const showResolved = params.showResolved === '1'
+  const reminderStatusFilter = showResolved ? 'status=in.(pending,snoozed,completed,dismissed)' : 'status=in.(pending,snoozed)'
+  const reminderRows = await propertyRequest<{id:string;reminder_type:string;title:string;due_at:string;status:string;email_draft_id:string|null}[]>('crm_reminders?' + reminderStatusFilter + '&select=id,reminder_type,title,due_at,status,email_draft_id&order=due_at.asc&limit=20').catch(() => [])
+  const pendingDrafts = await propertyRequest<{id:string;subject:string;recipients:string[];created_at:string}[]>('email_drafts?status=eq.draft&select=id,subject,recipients,created_at&order=created_at.asc&limit=30').catch(() => [])
+  const reminderDraftIds = [...new Set(reminderRows.map(reminder => reminder.email_draft_id).filter((id): id is string => Boolean(id)))]
+  const linkedDraftStatuses = reminderDraftIds.length
+    ? await propertyRequest<{id:string;status:string}[]>(`email_drafts?id=in.(${reminderDraftIds.join(',')})&select=id,status`).catch(() => [])
+    : []
+  const draftStatusById = new Map(linkedDraftStatuses.map(draft => [draft.id, draft.status]))
+  const reminders = reminderRows.map(reminder => {
+    const draftStatus = reminder.email_draft_id ? draftStatusById.get(reminder.email_draft_id) : undefined
+    return draftStatus === 'sent' ? { ...reminder, status: 'completed' } : draftStatus === 'cancelled' ? { ...reminder, status: 'dismissed' } : reminder
+  }).filter(reminder => showResolved || reminder.status === 'pending' || reminder.status === 'snoozed')
+  const activeProperties = await propertyRequest<{id:string}[]>('properties?status=eq.active&archived_at=is.null&select=id').catch(() => [])
+  const dueFollowUps = await propertyRequest<{id:string}[]>(`crm_reminders?reminder_type=eq.follow_up&status=in.(pending,snoozed)&due_at=lte.${new Date().toISOString()}&select=id`).catch(() => [])
+  const draftIds = pendingDrafts.map(draft => draft.id)
+  const linkedReminders = draftIds.length
+    ? await propertyRequest<{email_draft_id:string;title:string;reminder_type:string;contact_id:string|null}[]>(`crm_reminders?email_draft_id=in.(${draftIds.join(',')})&select=email_draft_id,title,reminder_type,contact_id`).catch(() => [])
+    : []
+  const contactIds = [...new Set(linkedReminders.map(reminder => reminder.contact_id).filter((id): id is string => Boolean(id)))]
+  const linkedContacts = contactIds.length
+    ? await propertyRequest<{id:string;first_name:string;last_name:string;preferred_name:string|null}[]>(`contacts?id=in.(${contactIds.join(',')})&select=id,first_name,last_name,preferred_name`).catch(() => [])
+    : []
+  const reminderByDraft = new Map(linkedReminders.map(reminder => [reminder.email_draft_id, reminder]))
+  const contactById = new Map(linkedContacts.map(contact => [contact.id, contact]))
+  const approvalItems = pendingDrafts.map(draft => {
+    const reminder = reminderByDraft.get(draft.id)
+    const contact = reminder?.contact_id ? contactById.get(reminder.contact_id) : undefined
+    return {
+      ...draft,
+      purpose: reminder?.title || draft.subject,
+      contactName: contact?.preferred_name || (contact ? `${contact.first_name} ${contact.last_name}` : 'General campaign'),
+      recipient: draft.recipients[0] || 'No recipient',
+    }
+  })
+  const summary = {
+    Properties: { count: activeProperties.length, note: 'Active property listings' },
+    Approvals: { count: pendingDrafts.length, note: 'Email drafts awaiting review' },
+    'Follow-ups': { count: dueFollowUps.length, note: 'Due or overdue client follow-ups' },
+  } as const
 
   return (
     <div className="dashboard-shell">
@@ -198,20 +229,25 @@ export default async function DashboardPage({
 
           <div className="dashboard-preview-notice" role="status">
             <span className="dashboard-notice-icon"><LockKeyhole size={16} aria-hidden="true" /></span>
-            <p><strong>Workspace setup is in progress.</strong> Properties are available. Contacts and approvals are not connected yet.</p>
+            <p><strong>Workspace setup is in progress.</strong> Properties and the daily CRM action queue are available. Email sending remains manual.</p>
           </div>
 
           <section className="dashboard-overview" aria-label="Workspace overview">
-            {overview.map(({ label, note, icon: Icon }) => (
-              <article className="dashboard-overview-card" key={label}>
+            {overview.map(({ label, icon: Icon }) => {
+              const item = summary[label as keyof typeof summary]
+              const card = <>
                 <div className="dashboard-card-icon"><Icon size={18} aria-hidden="true" /></div>
                 <div className="dashboard-overview-copy">
                   <span>{label}</span>
-                  <p>{note}</p>
+                  <p>{item.note}</p>
                 </div>
+                <span className="dashboard-summary-value" aria-label={`${item.count} ${item.note.toLowerCase()}`}>{item.count}</span>
                 <span className="dashboard-empty-value" aria-label="Not available yet">—</span>
-              </article>
-            ))}
+              </>
+              return label === 'Approvals'
+                ? <Link className="dashboard-overview-card dashboard-overview-link" href="/dashboard/email" key={label}>{card}</Link>
+                : <article className="dashboard-overview-card" key={label}>{card}</article>
+            })}
           </section>
 
           <section className="dashboard-focus-grid" aria-label="Today's dashboard">
@@ -221,13 +257,24 @@ export default async function DashboardPage({
                   <p className="dashboard-section-kicker">FOR YOUR REVIEW</p>
                   <h2>Today&apos;s queue</h2>
                 </div>
-                <span className="dashboard-panel-state">Not connected</span>
+                <div className="dashboard-queue-controls"><span className="dashboard-panel-state">{reminders.length ? `${reminders.length} ${showResolved ? 'shown' : 'pending'}` : 'Clear'}</span><Link className="dashboard-panel-link" href={showResolved ? '/dashboard' : '/dashboard?showResolved=1'}>{showResolved ? 'Hide resolved' : 'Show resolved'}</Link></div>
               </div>
-              <div className="dashboard-empty-state">
+              {reminders.length ? <div className="dashboard-reminder-list">{reminders.map(reminder => <article key={reminder.id}><span>{reminder.reminder_type.replaceAll('_',' ')}{reminder.status==='completed'||reminder.status==='dismissed'?` · ${reminder.status}`:''}</span><strong>{reminder.title}</strong><time dateTime={reminder.due_at}>{new Intl.DateTimeFormat('en-US',{timeZone:'America/Los_Angeles',dateStyle:'medium',timeStyle:'short'}).format(new Date(reminder.due_at))}</time></article>)}</div> : <div className="dashboard-empty-state">
                 <div className="dashboard-empty-icon"><MessageCircle size={21} aria-hidden="true" /></div>
-                <h3>Your review queue will live here</h3>
-                <p>Email drafts, reminders, and approval requests will appear here once those tools are set up.</p>
+                <h3>{showResolved ? 'No reminders to show' : 'No reminders due'}</h3>
+                <p>The daily CRM check will add birthdays, anniversaries, follow-ups, and upcoming open houses.</p>
+              </div>}
+            </article>
+
+            <article className="dashboard-panel dashboard-approvals-panel">
+              <div className="dashboard-panel-heading">
+                <div>
+                  <p className="dashboard-section-kicker">EMAIL APPROVALS</p>
+                  <h2>Waiting for review</h2>
+                </div>
+                <Link className="dashboard-panel-state dashboard-panel-link" href="/dashboard/email">Open drafts</Link>
               </div>
+              {approvalItems.length ? <div className="dashboard-approval-list">{approvalItems.map(item => <Link href={`/dashboard/email#draft-${item.id}`} key={item.id}><span>{item.contactName} · {item.recipient}</span><strong>{item.purpose}</strong><time dateTime={item.created_at}>Draft awaiting approval</time></Link>)}</div> : <div className="dashboard-empty-state dashboard-empty-state-compact"><div className="dashboard-empty-icon"><CheckCheck size={21} aria-hidden="true" /></div><h3>No email drafts waiting</h3><p>New CRM campaign drafts will appear here until they are approved or rejected.</p></div>}
             </article>
 
             <article className="dashboard-panel dashboard-activity-panel">

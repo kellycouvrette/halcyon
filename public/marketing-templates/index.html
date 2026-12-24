@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Halcyon Marketing Templates</title>
+<link rel="stylesheet" href="brand.css">
+<style>
+body { background: #f3f3f1; }
+main { width: min(1100px,100%); margin: auto; padding: 44px 24px; }
+h1 { font: 400 42px/1.15 var(--serif); margin: 10px 0 8px; }
+header > p, article > p { color: #555a58; font: 400 15px/1.5 var(--sans); }
+header { margin-bottom: 34px; }
+.catalog { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,310px),1fr)); gap: 20px; }
+article { background: #fff; padding: 16px; border-radius: 5px; border: 1px solid #dfdfda; }
+article h2 { font: 400 23px/1.2 var(--serif); margin: 15px 0 5px; }
+article a { display: inline-block; color: white; background: #101111; padding: 10px 15px; border-radius: 3px; text-decoration: none; margin-top: 14px; font-weight: 700; font-size: 13px; }
+.preview { position: relative; width: 270px; height: 270px; margin: auto; overflow: hidden; border: 1px solid #deded9; background: #f5f4f0; }
+.preview iframe { position: absolute; top: 0; left: 0; width: 1080px; height: 1080px; border: 0; transform-origin: 0 0; transform: scale(.25); pointer-events: none; }
+.print-preview { height: 430px; width: 270px; }
+.print-preview iframe { width: 1080px; height: 1720px; }
+.print-card { grid-column: 1/-1; display: grid; grid-template-columns: 270px 1fr; align-items: center; gap: 24px; }
+@media(max-width: 650px) { .print-card { grid-template-columns: 1fr; } main { padding: 28px 14px; } }
+</style>
+</head>
+<body>
+<main>
+  <header><h1>Halcyon marketing templates</h1><p>Local HTML/CSS previews. Photos, logos, listing details and QR codes are placeholders until populated from the dashboard.</p></header>
+  <section class="catalog">
+    <article><div class="preview"><iframe src="social/01-property-cover.html" title="Property cover preview" scrolling="no"></iframe></div><h2>Property cover</h2><p>1080 × 1080 · Cover photo, address, price and specifications.</p><a href="social/01-property-cover.html" target="_blank">Open template</a></article>
+    <article><div class="preview"><iframe src="social/02-property-collage.html" title="Five-photo gallery preview" scrolling="no"></iframe></div><h2>Five-photo gallery</h2><p>1080 × 1080 · Two wide photographs, branded center strip, three photos below.</p><a href="social/02-property-collage.html" target="_blank">Open template</a></article>
+    <article><div class="preview"><iframe src="social/03-available-rentals.html" title="Available rentals preview" scrolling="no"></iframe></div><h2>Available rentals</h2><p>1080 × 1080 · Up to four active rental listings.</p><a href="social/03-available-rentals.html" target="_blank">Open template</a></article>
+    <article class="print-card"><div class="preview print-preview"><iframe src="print/04-property-trifold.html" title="Two-sided tri-fold preview" scrolling="no"></iframe></div><div><h2>Property tri-fold</h2><p>Two US Letter landscape sides, six panels, five property photographs. Print only after populating, validating, and proofing the content.</p><a href="print/04-property-trifold.html" target="_blank">Open both sides</a></div></article>
+  </section>
+</main>
+</body>
+</html>
