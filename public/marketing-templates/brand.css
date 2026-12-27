@@ -1,0 +1,40 @@
+@font-face { font-family: "Playfair Display"; src: url("assets/fonts/PlayfairDisplay_400Regular.ttf") format("truetype"); font-style: normal; font-weight: 400; font-display: swap; }
+@font-face { font-family: Lato; src: url("assets/fonts/Lato_400Regular.ttf") format("truetype"); font-style: normal; font-weight: 400; font-display: swap; }
+@font-face { font-family: Lato; src: url("assets/fonts/Lato_700Bold.ttf") format("truetype"); font-style: normal; font-weight: 600 900; font-display: swap; }
+/* Shared Halcyon design tokens. No Tailwind, JS, or network dependencies. */
+:root {
+  --ink: #101111;
+  --black: #080909;
+  --white: #fff;
+  --paper: #f6f5f2;
+  --silver: #e1e2df;
+  --muted: #555a58;
+  --gold: #b59b3b;
+  --gold-light: #d0b95e;
+  --serif: "Playfair Display", Georgia, "Times New Roman", serif;
+  --sans: Lato, Arial, Helvetica, sans-serif;
+}
+*, *::before, *::after { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; }
+body { background: var(--paper); color: var(--ink); font-family: var(--sans); }
+h1, h2, h3, p, figure, ul, dl, dd { margin: 0; }
+img { display: block; max-width: 100%; }
+[hidden] { display: none !important; }
+.brand-lockup { display: flex; justify-content: center; align-items: center; text-align: center; min-width: 0; }
+.brand-lockup img { width: 100%; height: 100%; object-fit: contain; }
+.brand-fallback { display: flex; flex-direction: column; align-items: center; justify-content: center; color: var(--ink); white-space: nowrap; }
+.brand-fallback strong { font-family: var(--serif); font-weight: 400; letter-spacing: .18em; line-height: 1.15; }
+.brand-fallback small { font-family: var(--serif); letter-spacing: .30em; line-height: 1.7; }
+.brand-lockup:has(img:not([hidden])) .brand-fallback { display: none; }
+/* Hidden image slots allow the templates to open with safe, non-listing placeholders.
+   The renderer sets src and removes hidden after verifying the actual asset. */
+.photo { position: relative; min-width: 0; min-height: 0; overflow: hidden; background: #e5e5df; isolation: isolate; }
+.photo > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: var(--photo-position, 50% 50%); }
+.photo-placeholder {
+  position: absolute; inset: 0; display: grid; place-content: center; padding: 12px;
+  text-align: center; font: 600 14px/1.3 var(--sans); color: #707871;
+  background: linear-gradient(145deg,#edece7,#d2d5ce);
+}
+.photo-placeholder span { display: block; letter-spacing: .09em; text-transform: uppercase; }
+.photo:has(> img:not([hidden])) > .photo-placeholder { display: none; }
+.gold-rule { display: block; border: 0; background: var(--gold); height: 4px; }

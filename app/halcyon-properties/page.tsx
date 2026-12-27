@@ -6,6 +6,8 @@ export const metadata: Metadata = {
   description: 'Browse homes for sale and available rentals across San Diego County with Halcyon Real Estate.',
 }
 
+export const dynamic = 'force-dynamic'
+
 export default function HalcyonPropertiesPage() {
   return (
     <PropertyListing

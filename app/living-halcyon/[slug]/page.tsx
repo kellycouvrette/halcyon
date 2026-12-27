@@ -4,9 +4,10 @@ import { notFound } from 'next/navigation'
 import { ArrowLeft } from 'lucide-react'
 import { PageHero } from '@/components/page-hero'
 import { ContactCta } from '@/components/section'
-import { blogPosts } from '@/lib/site-data'
+import { getBlogPosts } from '@/lib/blog-posts'
 
-export function generateStaticParams() {
+export async function generateStaticParams() {
+  const blogPosts = await getBlogPosts()
   return blogPosts.map((post) => ({ slug: post.slug }))
 }
 
@@ -16,14 +17,14 @@ export async function generateMetadata({
   params: Promise<{ slug: string }>
 }): Promise<Metadata> {
   const { slug } = await params
-  const post = blogPosts.find((p) => p.slug === slug)
+  const post = (await getBlogPosts()).find((p) => p.slug === slug)
   if (!post) return {}
   return { title: post.title, description: post.excerpt }
 }
 
 export default async function BlogPostPage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params
-  const post = blogPosts.find((p) => p.slug === slug)
+  const post = (await getBlogPosts()).find((p) => p.slug === slug)
   if (!post) notFound()
 
   return (

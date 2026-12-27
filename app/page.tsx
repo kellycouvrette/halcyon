@@ -3,7 +3,8 @@ import { ArrowRight, Building2, Home as HomeIcon, LineChart } from 'lucide-react
 import { PageHero } from '@/components/page-hero'
 import { SectionHeading, ContactCta } from '@/components/section'
 import { Reveal } from '@/components/reveal'
-import { whyHalcyon, blogPosts } from '@/lib/site-data'
+import { whyHalcyon } from '@/lib/site-data'
+import { getBlogPosts } from '@/lib/blog-posts'
 
 const pillars = [
   {
@@ -26,7 +27,8 @@ const pillars = [
   },
 ]
 
-export default function HomePage() {
+export default async function HomePage() {
+  const blogPosts = await getBlogPosts()
   const latest = blogPosts.slice(0, 3)
 
   return (

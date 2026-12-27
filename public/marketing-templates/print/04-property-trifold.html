@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Property tri-fold brochure | Halcyon</title>
+  <link rel="stylesheet" href="trifold.css">
+</head>
+<body>
+  <!-- OUTSIDE (page 1): fold-in flap | back cover | front cover -->
+  <main class="sheet sheet-outside" id="outside" data-template="property-trifold">
+    <section class="panel outside-flap" aria-label="Fold-in flap">
+      <figure class="photo flap-photo"><img data-asset="property.brochurePhotos.1" alt="" hidden><div class="photo-placeholder" aria-hidden="true"><span>Property photo 2</span></div></figure>
+      <div class="panel-body">
+        <h2>Property at a glance</h2><div class="gold-rule"></div>
+        <dl class="stat-list"><div><dt>Bedrooms</dt><dd data-field="property.beds" >5</dd></div><div><dt>Bathrooms</dt><dd data-field="property.baths" >3</dd></div><div><dt>Interior area</dt><dd data-field="property.sqft" >2,085 sq ft</dd></div><div><dt>Listing type</dt><dd data-field="property.listingType" >For rent</dd></div></dl>
+        <hr class="brand-rule">
+        <h3>Highlights</h3>
+        <ul class="feature-list" data-list="property.highlights"><li data-field="property.highlights.0" >Light-filled living spaces</li><li data-field="property.highlights.1" >Updated kitchen and finishes</li><li data-field="property.highlights.2" >Comfortable indoor-outdoor living</li><li data-field="property.highlights.3" >Flexible spaces for everyday life</li></ul>
+      </div>
+    </section>
+    <section class="panel outside-back" aria-label="Back cover">
+      <div class="brand-lockup print-brand"><img data-asset="brand.logoHorizontal" alt="Halcyon Real Estate Services" hidden><div class="brand-fallback"><strong>HALCYON</strong><small>REAL ESTATE SERVICES</small></div></div>
+      <h2 class="back-heading">Schedule a private showing</h2>
+      <p class="back-intro">Contact Halcyon Real Estate for property information, availability, and viewing details.</p>
+      <div class="qr-group" data-optional="property.qrCode">
+        <div class="qr-box"><img data-asset="property.qrCode" alt="Scan to view the property listing" hidden><div class="qr-placeholder">Listing QR<br>code</div></div>
+        <p>Scan for full listing details</p>
+      </div>
+      <div class="agent-contact">
+        <h3 data-field="broker.name" >Ginger Couvrette</h3>
+        <p data-field="broker.role" class="agent-role" >Real estate broker</p>
+        <p data-field="broker.phone" class="agent-phone" >858-243-5304</p>
+        <p data-field="broker.email" >gingercouvrette@yahoo.com</p>
+        <p data-field="broker.website" >halcyonca.com</p>
+      </div>
+      <div class="back-disclosures">
+        <p data-field="broker.licenseDisplay" >CalDRE# 01915672</p>
+        <p data-field="broker.requiredDisclosure" hidden></p>
+      </div>
+    </section>
+    <section class="panel outside-front" aria-label="Front cover">
+      <div class="front-brand"><div class="brand-lockup print-brand"><img data-asset="brand.logoHorizontal" alt="Halcyon Real Estate Services" hidden><div class="brand-fallback"><strong>HALCYON</strong><small>REAL ESTATE SERVICES</small></div></div></div>
+      <figure class="photo front-photo"><img data-asset="property.coverPhoto" alt="" hidden><div class="photo-placeholder" aria-hidden="true"><span>Cover photograph</span></div></figure>
+      <div class="front-title">
+        <p data-field="property.listingType" class="front-event" >For rent</p>
+        <h1 data-field="property.streetAddress" >133 Example Lane</h1>
+        <p data-field="property.cityStateZip" class="front-city" >Poway, CA 92064</p>
+        <div class="gold-rule"></div>
+        <p data-field="property.priceDisplay" class="front-price" >$5,250 / Month</p>
+        <div class="front-facts">
+          <div><span data-field="property.beds" >5</span><small>Beds</small></div>
+          <div><span data-field="property.baths" >3</span><small>Baths</small></div>
+          <div><span data-field="property.sqftPlain" >2,085</span><small>Sq ft</small></div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- INSIDE (page 2): left | middle | right (short flap) -->
+  <main class="sheet sheet-inside" id="inside" data-template="property-trifold">
+    <section class="panel inside-left" aria-label="Inside left">
+      <figure class="photo "><img data-asset="property.brochurePhotos.2" alt="" hidden><div class="photo-placeholder" aria-hidden="true"><span>Property photo 3</span></div></figure>
+      <div class="panel-body">
+        <h2>Welcome home</h2><div class="gold-rule"></div>
+        <p data-field="property.description" class="property-description" >Step inside a welcoming home with bright, comfortable living spaces and a thoughtful layout. The kitchen opens to inviting everyday living areas, while the bedrooms provide quiet retreats. Enjoy a layout designed for easy living and outdoor space for relaxing or gathering. Contact Halcyon Real Estate for complete property information and a private showing.</p>
+        <hr class="brand-rule">
+        <p data-field="property.cityStateZip" class="inside-location" >Poway, CA 92064</p>
+      </div>
+    </section>
+    <section class="panel inside-center" aria-label="Inside middle photographs">
+      <figure class="photo "><img data-asset="property.brochurePhotos.3" alt="" hidden><div class="photo-placeholder" aria-hidden="true"><span>Property photo 4</span></div></figure>
+      <figure class="photo "><img data-asset="property.brochurePhotos.4" alt="" hidden><div class="photo-placeholder" aria-hidden="true"><span>Property photo 5</span></div></figure>
+    </section>
+    <section class="panel inside-right" aria-label="Inside right">
+      <div class="panel-body">
+        <p class="label">Property details</p>
+        <h2 class="detail-heading">Features &amp; amenities</h2><div class="gold-rule"></div>
+        <ul class="feature-list" data-list="property.features"><li data-field="property.features.0" >Spacious living and dining areas</li><li data-field="property.features.1" >Well-appointed kitchen</li><li data-field="property.features.2" >Comfortable bedrooms</li><li data-field="property.features.3" >Private outdoor space</li><li data-field="property.features.4" >Convenient parking</li></ul>
+        <hr class="brand-rule">
+        <h3>Listing details</h3>
+        <p data-field="property.availableDisplay" >Contact us for current availability.</p>
+        <p data-field="property.additionalDetails" class="detail-note" >Ask about viewing arrangements, lease terms, and property-specific requirements.</p>
+      </div>
+      <div class="inside-cta">
+        <h3>See this property in person</h3><div class="gold-rule"></div>
+        <p data-field="broker.name" >Ginger Couvrette</p>
+        <p data-field="broker.phone" class="cta-phone" >858-243-5304</p>
+        <p data-field="broker.website" >halcyonca.com</p>
+      </div>
+    </section>
+  </main>
+</body>
+</html>

@@ -119,14 +119,15 @@ export type Property = {
   slug: string
   title: string
   status: 'for-sale' | 'for-rent'
-  price: string
-  beds: number
-  baths: number
-  sqft: number
+  price: string | null
+  beds: number | null
+  baths: number | null
+  sqft: number | null
   address: string
   date: string
   image: string
-  zillowUrl: string
+  zillowUrl?: string
+  dedupeAddress?: string
 }
 
 

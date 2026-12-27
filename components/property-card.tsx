@@ -2,13 +2,9 @@ import { SiteImage } from '@/components/site-image'
 import type { Property } from '@/lib/site-data'
 
 export function PropertyCard({ property }: { property: Property }) {
-  return (
-    <a
-      href={property.zillowUrl}
-      target="_blank"
-      rel="noopener noreferrer"
-      className="group flex flex-col overflow-hidden border border-border bg-card transition-shadow hover:shadow-lg"
-    >
+  const className = "group flex flex-col overflow-hidden border border-border bg-card transition-shadow hover:shadow-lg"
+  const content = (
+    <>
       <div className="relative aspect-[4/3] overflow-hidden">
         <SiteImage
           src={property.image}
@@ -21,23 +17,23 @@ export function PropertyCard({ property }: { property: Property }) {
         </span>
       </div>
       <div className="flex flex-1 flex-col p-6">
-        <p className="font-serif text-2xl text-foreground">{property.price}</p>
+        {property.price && <p className="font-serif text-2xl text-foreground">{property.price}</p>}
         <h3 className="mt-2 text-lg leading-snug text-foreground text-balance group-hover:text-silver">
           {property.title}
         </h3>
         <p className="mt-2 text-sm text-muted-foreground">{property.address}</p>
-        <div className="mt-auto flex gap-5 border-t border-border pt-4 text-sm text-muted-foreground">
-          <span>
-            <strong className="text-foreground">{property.beds}</strong> Beds
-          </span>
-          <span>
-            <strong className="text-foreground">{property.baths}</strong> Baths
-          </span>
-          <span>
-            <strong className="text-foreground">{property.sqft.toLocaleString()}</strong> Sq Ft
-          </span>
-        </div>
+        {(property.beds !== null || property.baths !== null || property.sqft !== null) && (
+          <div className="mt-auto flex gap-5 border-t border-border pt-4 text-sm text-muted-foreground">
+            {property.beds !== null && <span><strong className="text-foreground">{property.beds}</strong> Beds</span>}
+            {property.baths !== null && <span><strong className="text-foreground">{property.baths}</strong> Baths</span>}
+            {property.sqft !== null && <span><strong className="text-foreground">{property.sqft.toLocaleString()}</strong> Sq Ft</span>}
+          </div>
+        )}
       </div>
-    </a>
+    </>
   )
+
+  return property.zillowUrl
+    ? <a href={property.zillowUrl} target="_blank" rel="noopener noreferrer" className={className}>{content}</a>
+    : <article className={className}>{content}</article>
 }
