@@ -1,5 +1,9 @@
 name: CRM daily check
 on:
+  # GitHub schedules use UTC. The endpoint performs work only during hour 3
+  # in America/Los_Angeles, so this remains correct across daylight-saving time.
+  schedule:
+    - cron: '0 * * * *'
   workflow_dispatch:
 jobs:
   run:
