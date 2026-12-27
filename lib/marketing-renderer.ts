@@ -1,5 +1,5 @@
 import serverlessChromium from '@sparticuz/chromium'
-import { chromium as playwrightChromium } from 'playwright'
+import { chromium as playwrightChromium } from 'playwright-core'
 import { documentSize, type MarketingDraft } from './marketing-document'
 let busy = false
 export async function renderMarketingDocument(html: string, draft: MarketingDraft) {
