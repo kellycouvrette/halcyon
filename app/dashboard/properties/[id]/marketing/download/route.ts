@@ -10,9 +10,9 @@ export const runtime = 'nodejs'
 export const maxDuration = 60
 const headers = {'Cache-Control':'private, no-store'}
 export async function POST(request: Request, {params}: {params:Promise<{id:string}>}) {
-  if (!await hasDashboardSession()) return NextResponse.json({error:'Unauthorized'},{status:401,headers})
-  if (request.headers.get('origin') !== new URL(request.url).origin) return NextResponse.json({error:'Invalid origin'},{status:403,headers})
   try {
+    if (!await hasDashboardSession()) return NextResponse.json({error:'Unauthorized'},{status:401,headers})
+    if (request.headers.get('origin') !== new URL(request.url).origin) return NextResponse.json({error:'Invalid origin'},{status:403,headers})
     const body = await request.text()
     if (body.length > 12000) return NextResponse.json({error:'Draft is too large.'},{status:413,headers})
     const parsed = JSON.parse(body)
@@ -50,6 +50,6 @@ export async function POST(request: Request, {params}: {params:Promise<{id:strin
   } catch (error) {
     const message = error instanceof Error ? error.message : 'Unable to render this draft.'
     const safe = /^(Choose|Check|This template|Enter|Confirm|Text exceeds|A selected|An export|PDF\/PNG|The export)/.test(message)
-    return NextResponse.json({error:safe?message:'Unable to render this draft. Check the photos and local browser installation.'},{status:400,headers})
+    return NextResponse.json({error:safe?message:'Unable to render this draft. Check the photos and local browser installation.'},{status:safe?400:500,headers})
   }
 }

@@ -1,6 +1,6 @@
 ﻿# Halcyon Dashboard — Production Readiness Guide
 
-**Purpose:** Launch the current dashboard on the existing halcyonca.com site for the owner to try. Keep scope to the current implementation. This document supersedes the previous launch sequence and defers cloud Playwright compatibility and large-file upload improvements until after deployment.
+**Purpose:** Launch the current dashboard on the existing halcyonca.com site for the owner to try. Keep scope to the current implementation. This document supersedes the previous launch sequence; cloud Playwright compatibility is prepared and large-file upload improvements remain deferred until after deployment.
 
 ## Launch decisions
 
@@ -26,7 +26,7 @@ Reviewed authentication/session enforcement, server actions and API routes, Supa
 - Dashboard pages/actions and protected export routes check the signed-in active dashboard member. Ordinary database and private Storage requests use that member's JWT, so RLS remains in force. Public listing/blog paths use the publishable key and restricted anonymous policies.
 - `SUPABASE_SECRET_KEY` is referenced only by server-only database/auth modules and the local owner invitation script. `RESEND_API_KEY` and `CRON_SECRET` references are server-side. No secret is intentionally exposed with a `NEXT_PUBLIC_` name. A local source scan found no client code importing the server-only transport. Actual production bundle and deployment environment checks remain pending.
 - The daily check requires `CRON_SECRET`; it creates reminders/drafts and does not send email. Existing sends require human approval and revalidate eligibility. A fail-open configuration edge was found: a missing `EMAIL_TEST_MODE` would previously select normal consent-based recipients. `lib/resend-email.ts` now fails closed at the Resend boundary unless test mode is exactly enabled, the configured test recipient is the only recipient, and the sender is `onboarding@resend.dev`.
-- Marketing render routes require the dashboard session and same-origin requests, bound submitted draft size and selected photo size, and return a generic error when server rendering is unavailable. Vercel Playwright execution is intentionally deferred. Large uploads may fail under platform request limits; no privileged fallback or data reset is used. Cloud failure behavior still needs live verification.
+- Marketing render routes require the dashboard session and same-origin requests, bound submitted draft size and selected photo size, and return a generic error when server rendering is unavailable. Vercel rendering now uses the approved `@sparticuz/chromium` package with Playwright. Large uploads may fail under platform request limits; no privileged fallback or data reset is used. Cloud failure behavior still needs live verification.
 - The first local production build logged a 401 for public blog reads. The anonymous query had requested all blog columns, including columns intentionally withheld by RLS. The query now selects only the explicitly granted public columns. The subsequent production build completed without that database denial and without changing grants or data.
 - No critical issue was identified in the reviewed local source paths after the email guard correction. Direct authorized-user RLS tests, eight-hour direct-token behavior, invitation/recovery, production secret/bundle review, and live operations cannot be established without the invited owner and deployment. Those checks are not marked passed.
 
@@ -34,7 +34,7 @@ Reviewed authentication/session enforcement, server actions and API routes, Supa
 
 **Local results (2026-12-27):** `npx tsc --noEmit` passed. `npx eslint lib/resend-email.ts lib/blog-posts.ts` passed. `node scripts/test-crm-retries.cjs` passed, covering mixed holiday/milestone reminders, failed-run retry, draft links, preserved edits, and duplicate prevention. `npm run build` passed, generated all 37 pages, and after the public blog query correction emitted no Supabase denial. The build configuration skips its own type validation (`typescript.ignoreBuildErrors: true`), so the separate TypeScript check is the type-check evidence.
 
-`npm run lint` still fails on the existing `react-hooks/set-state-in-effect` error at `components/reveal.tsx:27`; it also reports 10 warnings in existing website/dashboard files. No unrelated lint cleanup was made. The production server started, but local HTTP requests from this execution environment could not connect to `127.0.0.1:3000`; route-level HTTP behavior was therefore not reverified in this pass. Previously recorded local Webpack route checks and owner-reported direct anonymous Supabase checks remain the available evidence. Actual authenticated owner checks remain pending. Cloud Playwright and upload checks remain deferred.
+`npm run lint` still fails on the existing `react-hooks/set-state-in-effect` error at `components/reveal.tsx:27`; it also reports 10 warnings in existing website/dashboard files. No unrelated lint cleanup was made. The production server started, but local HTTP requests from this execution environment could not connect to `127.0.0.1:3000`; route-level HTTP behavior was therefore not reverified in this pass. Previously recorded local Webpack route checks and owner-reported direct anonymous Supabase checks remain the available evidence. Actual authenticated owner checks remain pending. Cloud rendering and upload checks remain pending deployment verification.
 
 ## Step 3 — Identify and configure production environment variables
 
@@ -105,7 +105,7 @@ Owner invite acceptance, authenticated RLS behavior, and recovery cannot be prov
 
 ## Step 7 — Troubleshoot Playwright and uploads on the deployed website
 
-Cloud rendering and large-file upload improvements are deferred. After deployment, try the existing supported workflows and verify failures remain bounded and non-destructive. Confirm preview/download errors are clear, private photo access stays authenticated, and failed/interrupted uploads do not expose private files or damage existing records. If a feature fails, keep it disabled or present its existing unavailable state while fixing the specific cloud issue. Do not use a service-role bypass, weaken RLS, or introduce paid services/dependencies without approval.
+Cloud rendering is prepared with `@sparticuz/chromium`; actual deployed PNG/PDF rendering and download verification remain pending. Large-file upload improvements remain deferred. After deployment, try the existing supported workflows and verify failures remain bounded and non-destructive. Confirm preview/download errors are clear, private photo access stays authenticated, and failed/interrupted uploads do not expose private files or damage existing records. If a feature fails, keep it disabled or present its existing unavailable state while fixing the specific cloud issue. Do not use a service-role bypass or weaken RLS.
 
 ## Step 8 — Enable and verify production CRM scheduler
 

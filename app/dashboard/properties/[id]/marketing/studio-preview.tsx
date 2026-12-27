@@ -3,6 +3,14 @@ import { useState } from 'react'
 import { marketingTemplates, type MarketingDraft } from '@/lib/marketing-document'
 type Photo = {id:string;url:string|null;filename:string}
 type Rendered = {previews:string[];previewMime:string;extension:string;width:number;height:number}
+async function responseError(response: Response, fallback: string) {
+  const body = await response.text()
+  try {
+    const result = JSON.parse(body) as {error?: unknown}
+    if (typeof result.error === 'string' && result.error) return result.error
+  } catch { /* Vercel/platform failures may return non-JSON responses. */ }
+  return `${fallback} (HTTP ${response.status}).`
+}
 export function StudioPreview({propertyId,initial,photos}:{propertyId:string;initial:MarketingDraft;photos:Photo[]}) {
   const [draft,setDraft] = useState(initial)
   const [rendered,setRendered] = useState<Rendered|null>(null)
@@ -15,14 +23,14 @@ export function StudioPreview({propertyId,initial,photos}:{propertyId:string;ini
     setBusy(true);setError('');setRendered(null)
     try {
       const response = await fetch(`/dashboard/properties/${propertyId}/marketing/download`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(draft)})
+      if (!response.ok) throw Error(await responseError(response, 'Unable to render.'))
       const result = await response.json()
-      if (!response.ok) throw Error(result.error || 'Unable to render.')
       setRendered(result)
     } catch(e) {setError(e instanceof Error?e.message:'Unable to render.')} finally {setBusy(false)}
   }
   function download() {
     if (!rendered) return
-    fetch(`/dashboard/properties/${propertyId}/marketing/download`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...draft,output:'download'})}).then(async response=>{if(!response.ok)throw Error((await response.json()).error||'Download failed.');const url=URL.createObjectURL(await response.blob());const a=document.createElement('a');a.href=url;a.download=`halcyon-${draft.template}.${rendered.extension}`;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)}).catch(e=>setError(e instanceof Error?e.message:'Download failed.'))
+    fetch(`/dashboard/properties/${propertyId}/marketing/download`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...draft,output:'download'})}).then(async response=>{if(!response.ok)throw Error(await responseError(response,'Download failed.'));const url=URL.createObjectURL(await response.blob());const a=document.createElement('a');a.href=url;a.download=`halcyon-${draft.template}.${rendered.extension}`;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)}).catch(e=>setError(e instanceof Error?e.message:'Download failed.'))
   }
   return <div className="studio-editor">
     <fieldset className="studio-fields" disabled={busy}><legend>Prepare your artwork</legend>

@@ -1,4 +1,5 @@
-import { chromium } from 'playwright'
+import serverlessChromium from '@sparticuz/chromium'
+import { chromium as playwrightChromium } from 'playwright'
 import { documentSize, type MarketingDraft } from './marketing-document'
 let busy = false
 export async function renderMarketingDocument(html: string, draft: MarketingDraft) {
@@ -6,8 +7,13 @@ export async function renderMarketingDocument(html: string, draft: MarketingDraf
   busy = true
   let browser
   try {
-    if (process.env.VERCEL && !process.env.PLAYWRIGHT_EXECUTABLE_PATH) throw Error('PDF/PNG rendering is not configured on this deployment. Local export is available.')
-    browser = await chromium.launch({headless:true,...(process.env.PLAYWRIGHT_EXECUTABLE_PATH ? {executablePath:process.env.PLAYWRIGHT_EXECUTABLE_PATH} : process.platform === 'win32' ? {channel:'msedge'} : {})})
+    const executablePath = process.env.PLAYWRIGHT_EXECUTABLE_PATH
+      || (process.env.VERCEL ? await serverlessChromium.executablePath() : undefined)
+    browser = await playwrightChromium.launch({
+      headless: true,
+      ...(executablePath ? { executablePath } : process.platform === 'win32' ? { channel: 'msedge' } : {}),
+      ...(process.env.VERCEL ? { args: serverlessChromium.args } : {}),
+    })
     const size = documentSize(draft)
     const page = await browser.newPage({viewport:{width:size.width,height:size.height},deviceScaleFactor:1,javaScriptEnabled:false})
     await page.route('**/*', route => route.abort())
