@@ -3,8 +3,13 @@ import { publicPropertyRequest } from '@/lib/dashboard-properties'
 
 export const runtime = 'nodejs'
 
-type PublicPhoto = { storage_path: string; mime_type: string }
-const allowedMimes = new Set(['image/jpeg', 'image/png', 'image/webp'])
+type PublicPhoto = { storage_path: string }
+const mimeByExtension: Record<string, string> = { jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png', webp: 'image/webp' }
+
+function mimeTypeForPath(storagePath: string) {
+  const extension = storagePath.split('.').pop()?.toLowerCase() || ''
+  return mimeByExtension[extension] || null
+}
 
 export async function GET(_request: Request, { params }: { params: Promise<{ path: string[] }> }) {
   const { path } = await params
@@ -14,10 +19,11 @@ export async function GET(_request: Request, { params }: { params: Promise<{ pat
   const storagePath = path.join('/')
   try {
     const photos = await publicPropertyRequest<PublicPhoto[]>(
-      `property_photos?select=storage_path,mime_type&storage_path=eq.${encodeURIComponent(storagePath)}&is_cover=eq.true&limit=1`,
+      `property_photos?select=storage_path&storage_path=eq.${encodeURIComponent(storagePath)}&is_cover=eq.true&limit=1`,
     )
     const photo = photos[0]
-    if (!photo || photo.storage_path !== storagePath || !allowedMimes.has(photo.mime_type)) {
+    const mimeType = mimeTypeForPath(storagePath)
+    if (!photo || photo.storage_path !== storagePath || !mimeType) {
       return new NextResponse(null, { status: 404 })
     }
 
@@ -33,7 +39,7 @@ export async function GET(_request: Request, { params }: { params: Promise<{ pat
     if (!result.ok) return new NextResponse(null, { status: result.status === 404 ? 404 : 502 })
     return new Response(result.body, {
       headers: {
-        'Content-Type': photo.mime_type,
+        'Content-Type': mimeType,
         'Cache-Control': 'public, max-age=300, s-maxage=300',
         'X-Content-Type-Options': 'nosniff',
       },
