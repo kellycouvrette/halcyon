@@ -1,5 +1,5 @@
 import 'server-only'
-import { supabaseDatabaseRequest } from './supabase-server'
+import { supabaseAdminDatabaseRequest, supabaseDatabaseRequest, supabasePublicDatabaseRequest } from './supabase-server'
 
 export const propertyStatuses = ['draft', 'coming_soon', 'active', 'pending', 'leased', 'sold', 'withdrawn', 'inactive'] as const
 export type PropertyStatus = (typeof propertyStatuses)[number]
@@ -84,6 +84,14 @@ export function parseProperty(form: FormData): { value?: PropertyInput & { nickn
 
 export async function propertyRequest<T>(path: string, init?: RequestInit): Promise<T> {
   return supabaseDatabaseRequest<T>(path, init)
+}
+
+export async function publicPropertyRequest<T>(path: string, init?: RequestInit): Promise<T> {
+  return supabasePublicDatabaseRequest<T>(path, init)
+}
+
+export async function adminPropertyRequest<T>(path: string, init?: RequestInit): Promise<T> {
+  return supabaseAdminDatabaseRequest<T>(path, init)
 }
 
 export function propertyPath(id: string) {

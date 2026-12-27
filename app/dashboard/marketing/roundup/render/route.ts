@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server'
 import { hasDashboardSession } from '@/lib/dashboard-auth'
 import { propertyRequest, type Property } from '@/lib/dashboard-properties'
+import { downloadPrivateStorageObject } from '@/lib/supabase-server'
 import { rentalRoundupDocument, type RentalRoundupItem } from '@/lib/rental-roundup'
 import { renderMarketingDocument } from '@/lib/marketing-renderer'
 
@@ -10,14 +11,11 @@ const headers = { 'Cache-Control': 'private, no-store' }
 
 async function rentalPhoto(propertyId: string) {
   try {
-    const photos = await propertyRequest<{ storage_path: string }[]>(`property_photos?property_id=eq.${propertyId}&select=storage_path&order=is_cover.desc,sort_order.asc&limit=1`)
+    const photos = await propertyRequest<{ storage_path: string; mime_type: string }[]>(`property_photos?property_id=eq.${propertyId}&select=storage_path,mime_type&order=is_cover.desc,sort_order.asc&limit=1`)
     const storagePath = photos[0]?.storage_path
-    if (!storagePath || !process.env.NEXT_PUBLIC_SUPABASE_URL || !process.env.SUPABASE_SECRET_KEY) return null
-    const objectPath = storagePath.split('/').map(encodeURIComponent).join('/')
-    const response = await fetch(`${process.env.NEXT_PUBLIC_SUPABASE_URL}/storage/v1/object/authenticated/property-photos/${objectPath}`, { headers: { apikey: process.env.SUPABASE_SECRET_KEY, Authorization: `Bearer ${process.env.SUPABASE_SECRET_KEY}` }, cache: 'no-store', signal: AbortSignal.timeout(15000) })
-    const mime = response.headers.get('content-type')?.split(';')[0]
-    if (!response.ok || !['image/png', 'image/jpeg', 'image/webp'].includes(mime || '')) return null
-    const bytes = Buffer.from(await response.arrayBuffer())
+    const mime = photos[0]?.mime_type
+    if (!storagePath || !['image/png', 'image/jpeg', 'image/webp'].includes(mime || '')) return null
+    const bytes = Buffer.from(await downloadPrivateStorageObject('property-photos', storagePath))
     if (bytes.length > 10 * 1024 * 1024) return null
     return `data:${mime};base64,${bytes.toString('base64')}`
   } catch { return null }

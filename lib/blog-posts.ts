@@ -1,6 +1,6 @@
 import 'server-only'
 import { blogPosts as legacyBlogPosts, type BlogPost } from '@/lib/site-data'
-import { propertyRequest } from '@/lib/dashboard-properties'
+import { propertyRequest, publicPropertyRequest } from '@/lib/dashboard-properties'
 
 export type BlogSection = { heading?: string; body?: string[]; links?: { name: string; url: string }[] }
 export type BlogRecord = BlogPost & { id: string | null; status: 'draft' | 'published' | 'archived'; publishedOn: string | null; seoTitle: string | null; seoDescription: string | null }
@@ -18,7 +18,7 @@ function mergePost(row: DatabaseBlogPost, legacy?: BlogPost): BlogRecord {
 
 export async function getBlogPosts(): Promise<BlogRecord[]> {
   let rows: DatabaseBlogPost[] = []
-  try { rows = await propertyRequest<DatabaseBlogPost[]>('blog_posts?status=eq.published&order=published_on.desc,updated_at.desc') } catch { return legacyBlogPosts.map(post => ({ ...post, id: null, status: 'published' as const, publishedOn: null, seoTitle: null, seoDescription: null })) }
+  try { rows = await publicPropertyRequest<DatabaseBlogPost[]>('blog_posts?select=id,slug,title,excerpt,content,image,seo_title,seo_description,status,published_on,updated_at&status=eq.published&order=published_on.desc,updated_at.desc') } catch { return legacyBlogPosts.map(post => ({ ...post, id: null, status: 'published' as const, publishedOn: null, seoTitle: null, seoDescription: null })) }
   const legacyBySlug = new Map(legacyBlogPosts.map(post => [post.slug, post]))
   const merged = rows.map(row => mergePost(row, legacyBySlug.get(row.slug)))
   const existing = new Set(rows.map(row => row.slug))

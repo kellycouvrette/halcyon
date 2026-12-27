@@ -3,6 +3,7 @@ import { readFile } from 'node:fs/promises'
 import path from 'node:path'
 import { hasDashboardSession } from '@/lib/dashboard-auth'
 import { propertyPath, propertyRequest } from '@/lib/dashboard-properties'
+import { downloadPrivateStorageObject } from '@/lib/supabase-server'
 import { marketingDocument, printMarketingDocument, validateDraft } from '@/lib/marketing-document'
 import { renderMarketingDocument } from '@/lib/marketing-renderer'
 export const runtime = 'nodejs'
@@ -20,16 +21,14 @@ export async function POST(request: Request, {params}: {params:Promise<{id:strin
     const draft = validateDraft(parsed)
     const {id} = await params
     if (!(await propertyRequest<{id:string}[]>(`${propertyPath(id)}&select=id`)).length) return NextResponse.json({error:'Property not found.'},{status:404,headers})
-    const available = await propertyRequest<{id:string;storage_path:string}[]>(`property_photos?property_id=eq.${id}&select=id,storage_path`)
+    const available = await propertyRequest<{id:string;storage_path:string;mime_type:string}[]>(`property_photos?property_id=eq.${id}&select=id,storage_path,mime_type`)
     const photos: string[] = []
     for (const photoId of draft.photoIds) {
       const photo = available.find(p=>p.id===photoId)
       if (!photo) throw Error('A selected photo no longer belongs to this property.')
-      const objectPath = photo.storage_path.split('/').map(encodeURIComponent).join('/')
-      const response = await fetch(`${process.env.NEXT_PUBLIC_SUPABASE_URL}/storage/v1/object/authenticated/property-photos/${objectPath}`,{headers:{apikey:process.env.SUPABASE_SECRET_KEY!,Authorization:`Bearer ${process.env.SUPABASE_SECRET_KEY}`},cache:'no-store',signal:AbortSignal.timeout(15000)})
-      const mime = response.headers.get('content-type')?.split(';')[0]
-      if (!response.ok || !['image/png','image/jpeg','image/webp'].includes(mime || '')) throw Error('A selected photo could not be loaded.')
-      const bytes = Buffer.from(await response.arrayBuffer())
+      const mime = photo.mime_type
+      if (!['image/png','image/jpeg','image/webp'].includes(mime)) throw Error('A selected photo could not be loaded.')
+      const bytes = Buffer.from(await downloadPrivateStorageObject('property-photos', photo.storage_path))
       if (bytes.length > 10485760) throw Error('A selected photo is too large.')
       photos.push(`data:${mime};base64,${bytes.toString('base64')}`)
     }

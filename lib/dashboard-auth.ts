@@ -1,107 +1,92 @@
-import { createHash, createHmac, timingSafeEqual } from 'node:crypto'
+import 'server-only'
+import { createHmac, timingSafeEqual } from 'node:crypto'
+import { createServerClient } from '@supabase/ssr'
 import { cookies } from 'next/headers'
 
-const SESSION_COOKIE = 'halcyon_dashboard_session'
-const SESSION_DURATION_SECONDS = 60 * 60 * 8
-const MIN_PASSWORD_LENGTH = 12
-const MIN_SESSION_SECRET_LENGTH = 32
+const SESSION_COOKIE = 'halcyon_dashboard_started'
+const SESSION_SECONDS = 8 * 60 * 60
 
-type DashboardSession = {
-  username: string
-  expiresAt: number
-  version: 1
+function signSessionStart(value: string) {
+  const secret = process.env.SUPABASE_SECRET_KEY
+  if (!secret) throw new Error('Dashboard session signing is not configured.')
+  return createHmac('sha256', secret).update(value).digest('base64url')
 }
 
-function getCredentials() {
-  const username = process.env.DASHBOARD_USERNAME
-  const password = process.env.DASHBOARD_PASSWORD
-  const sessionSecret = process.env.DASHBOARD_SESSION_SECRET
-
-  if (
-    !username ||
-    !password || password.length < MIN_PASSWORD_LENGTH ||
-    !sessionSecret || sessionSecret.length < MIN_SESSION_SECRET_LENGTH
-  ) {
-    return null
-  }
-
-  return { username, password, sessionSecret }
-}
-
-export function isDashboardLoginConfigured() {
-  return getCredentials() !== null
-}
-
-function constantTimeEqual(candidate: string, expected: string) {
-  const candidateDigest = createHash('sha256').update(candidate).digest()
-  const expectedDigest = createHash('sha256').update(expected).digest()
-  return timingSafeEqual(candidateDigest, expectedDigest) && candidate.length === expected.length
-}
-
-export function verifyDashboardCredentials(username: string, password: string) {
-  const credentials = getCredentials()
-  if (!credentials) return false
-
-  const usernameMatches = constantTimeEqual(username, credentials.username)
-  const passwordMatches = constantTimeEqual(password, credentials.password)
-  return usernameMatches && passwordMatches
-}
-
-function signPayload(payload: string, secret: string) {
-  return createHmac('sha256', secret).update(payload).digest('base64url')
-}
-
-export async function createDashboardSession(username: string) {
-  const credentials = getCredentials()
-  if (!credentials) throw new Error('Dashboard login is not configured.')
-
-  const session: DashboardSession = {
-    username,
-    expiresAt: Math.floor(Date.now() / 1000) + SESSION_DURATION_SECONDS,
-    version: 1,
-  }
-  const payload = Buffer.from(JSON.stringify(session)).toString('base64url')
-  const token = `${payload}.${signPayload(payload, credentials.sessionSecret)}`
+export async function startDashboardSession() {
+  const value = String(Math.floor(Date.now() / 1000))
   const cookieStore = await cookies()
-
-  cookieStore.set(SESSION_COOKIE, token, {
-    httpOnly: true,
-    secure: process.env.NODE_ENV === 'production',
-    sameSite: 'strict',
-    path: '/',
-    maxAge: SESSION_DURATION_SECONDS,
+  cookieStore.set(SESSION_COOKIE, `${value}.${signSessionStart(value)}`, {
+    httpOnly: true, secure: process.env.NODE_ENV === 'production', sameSite: 'lax', path: '/', maxAge: SESSION_SECONDS,
   })
 }
 
-export async function clearDashboardSession() {
+export async function clearDashboardSessionLimit() {
   const cookieStore = await cookies()
   cookieStore.delete(SESSION_COOKIE)
 }
 
-export async function hasDashboardSession() {
-  const credentials = getCredentials()
-  if (!credentials) return false
-
+async function hasUnexpiredDashboardSession() {
   const cookieStore = await cookies()
   const token = cookieStore.get(SESSION_COOKIE)?.value
-  if (!token || token.length > 1024) return false
-
-  const [payload, signature, extra] = token.split('.')
-  if (!payload || !signature || extra !== undefined) return false
-
-  const expectedSignature = signPayload(payload, credentials.sessionSecret)
-  if (!constantTimeEqual(signature, expectedSignature)) return false
-
+  if (!token || token.length > 128) return false
+  const [value, signature, extra] = token.split('.')
+  if (!value || !signature || extra !== undefined || !/^\d{10}$/.test(value)) return false
   try {
-    const decoded = Buffer.from(payload, 'base64url').toString('utf8')
-    const session = JSON.parse(decoded) as DashboardSession
-    return (
-      session.version === 1 &&
-      session.username === credentials.username &&
-      Number.isInteger(session.expiresAt) &&
-      session.expiresAt > Math.floor(Date.now() / 1000)
-    )
+    const expected = Buffer.from(signSessionStart(value))
+    const supplied = Buffer.from(signature)
+    return supplied.length === expected.length && timingSafeEqual(supplied, expected) &&
+      Number(value) + SESSION_SECONDS > Math.floor(Date.now() / 1000)
+  } catch { return false }
+}
+
+export async function createDashboardAuthClient() {
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL
+  const key = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY
+  if (!url || !key) throw new Error('Dashboard authentication is not configured.')
+  const cookieStore = await cookies()
+  return createServerClient(url, key, {
+    cookies: {
+      getAll: () => cookieStore.getAll(),
+      setAll(values) {
+        try {
+          for (const { name, value, options } of values) cookieStore.set(name, value, options)
+        } catch {
+          // Server components cannot write cookies; middleware/protected actions refresh sessions.
+        }
+      },
+    },
+  })
+}
+
+export async function getDashboardAccessContext() {
+  try {
+    if (!await hasUnexpiredDashboardSession()) return null
+    const supabase = await createDashboardAuthClient()
+    const { data: { user }, error } = await supabase.auth.getUser()
+    if (error || !user) return null
+    const { data: membership, error: membershipError } = await supabase
+      .from('dashboard_users')
+      .select('user_id, role, is_active')
+      .eq('user_id', user.id)
+      .eq('is_active', true)
+      .maybeSingle()
+    if (membershipError || !membership || !['owner', 'admin', 'member'].includes(membership.role)) return null
+    const { data: { session }, error: sessionError } = await supabase.auth.getSession()
+    if (sessionError || !session || session.user.id !== user.id) return null
+    return { user, accessToken: session.access_token }
   } catch {
-    return false
+    return null
   }
+}
+
+export async function getDashboardUser() {
+  return (await getDashboardAccessContext())?.user ?? null
+}
+
+export async function hasDashboardSession() {
+  return Boolean(await getDashboardUser())
+}
+
+export function isDashboardLoginConfigured() {
+  return Boolean(process.env.NEXT_PUBLIC_SUPABASE_URL && process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY)
 }

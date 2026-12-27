@@ -46,10 +46,50 @@ The multi-property rental roundup is available at `/dashboard/marketing/roundup`
 It deterministically includes active rental properties, places four listings on
 each page, and supports preview/PDF download. Generated asset/job persistence
 remains deferred; current exports have template version `halcyon-v1` and are not
-yet persisted in marketing job tables. Production auth/RLS requirements remain
-blockers. No Prompt 14 work has started.
+yet persisted as generated asset files in marketing job tables. Production
+auth/RLS requirements remain blockers. Prompt 14 is implemented for current
+development use; its production authorization blocker is recorded below.
 
 Use this guide together with **`halcyon_dashboard_product_brief.md`**. The product brief defines what the Halcyon dashboard should do. This guide defines how the coding agent must approach the work and provides the prompts to build it incrementally.
+
+### Current implementation status (2026-12-26)
+
+This is the current project record. “Complete (development)” means the
+approved development workflow exists and was tested; production blockers remain
+listed explicitly.
+
+| Step | Status | Current evidence and remaining scope |
+| --- | --- | --- |
+| Prompt 0 | Complete | Repository, brief, guide, configuration, and existing implementation were inspected. |
+| Prompt 1 | Complete | Existing Next.js/TypeScript foundation and environment structure are in use. |
+| Prompt 2 | Superseded for launch sign-in | The temporary username/password flow has been removed in the Step 1 work recorded in `production_ready.md`. Supabase Auth is implemented locally; live account and deployment checks remain pending. |
+| Prompt 3 | Superseded/deferred | Replaced by the Prompt 2 development sign-in decision; Supabase Auth was not implemented. |
+| Prompt 4 | Complete | Supabase schema, versioned migrations, RLS/grants, and hosted migration verification are recorded below. |
+| Prompt 5 | Complete (development) | Property create/view/edit/archive works. Ordinary CRUD still uses the server-side secret-key transport and needs an approved authenticated RLS transition before production. |
+| Prompt 6 | Complete (development) | Private photos, signed URLs, cover selection, and display work; saved-photo reordering and alt-text editing remain deferred. |
+| Prompt 7 | Complete | Status history and private property events, including Pacific-time validation, are implemented and accepted. |
+| Prompt 8 | Complete (development) | Active, non-archived database properties feed public sale/rental pages with public fields only. Production authorization and a dedicated public API remain open items. |
+| Prompt 9 | Deferred/skipped | AI property lookup was explicitly skipped. |
+| Prompt 10 | Partial (development) | `marketing_jobs` and the property output panel exist, but the current form records the website follow-up selection and does not yet provide a complete selectable checklist/status workflow for every listed output. |
+| Prompt 11 | Complete (development) | Marketing Studio templates, editable previews, PNG exports, rental roundup, and shared print rendering are implemented. Generated asset persistence and Vercel browser packaging remain open items. |
+| Prompt 12 | Complete (development) | Optional server-side OpenAI copy suggestions exist. Deterministic text remains available without an API key. |
+| Prompt 13 | Complete (development) | Flyer, tri-fold, and open-house mailer templates render actual PDFs with editable content and selected photos. Printer-specific fold/bleed approval and production rendering remain open. |
+| Prompt 14 | Complete (development) | Contacts, search, edit/archive/delete, consent/suppression fields, synthetic fixtures, and milestone editing/linking are implemented. Production authorization remains open. |
+| Prompt 15 | Deferred/skipped | Interaction timeline and manual task management were explicitly deferred. |
+| Prompt 16 | Complete (development) | Daily reminders, deterministic holidays, Pacific scheduling, GitHub Actions, idempotency, retry handling, and editable drafts are implemented and verified. |
+| Prompt 17 | Complete (development) | Resend REST sending, drafts, approval, test-mode restrictions, consent/suppression checks, send identifiers, and duplicate-send protection are implemented. Production sender/DNS setup is deferred. |
+| Prompt 18 | Complete (development) | Deterministic campaign templates and editable email approvals are implemented for the supported reminder and review-request types. Unsupported future campaign categories remain unimplemented. |
+| Prompt 19 | Deferred/skipped | Neighborhood newsletter/local-content workflow was explicitly deferred. Blog management was later added under Prompt 21, but no newsletter workflow exists. |
+| Prompt 20 | Complete (development) | Synthetic review monitoring, response drafting, neutral review requests, milestone triggers, and disconnected Google state are implemented. Official Google synchronization and public response publishing require authorization. |
+| Prompt 21 | Partial (development) | Blog and SEO workspace, database-backed Living Halcyon posts, editable section headings/paragraphs, hero uploads, and SEO fields are implemented. A complete site-wide SEO/quality audit, sitemap, structured data, and performance/accessibility pass remain open. |
+| Prompt 22 | Not started | Focused security, privacy, and reliability review/remediation has not been completed. |
+| Prompt 23 | Not started | End-to-end acceptance testing has not been completed. |
+| Prompt 24 | Not started | Deployment planning has not been completed. |
+| Prompt 25 | Not started | Controlled production deployment and post-deployment verification have not been performed. |
+
+The development application remains synthetic-data only. Production readiness is
+blocked by the deferred production authentication/authorization model and
+unverified Vercel browser packaging. No production deployment has been claimed.
 
 The goal is to implement the product brief faithfully, safely, and in small verified steps—not to redesign the product or invent a new architecture.
 
@@ -398,10 +438,9 @@ security issue is found:
 - TypeScript, targeted ESLint for the touched listing/property files, production
   build, and `git diff --check` passed for the listing connection. This does not
   constitute production deployment or full Prompt 8 security acceptance.
-- Sequence checkpoint before Prompt 7: Prompt 7 was next. The latest status is
-  recorded below. Prompt 8 is user-accepted for development use; Prompt 3
-  remains superseded. Do not deploy until the authentication/authorization
-  blocker is resolved.
+- Historical sequence checkpoint from 2026-12-23. Prompts 7 and 8 were later
+  completed and accepted for development use. Prompt 3 remains superseded, and
+  the authentication/authorization blocker still prevents deployment.
 
 ### Prompt 7 property status history and events (2026-12-23; user accepted)
 
@@ -438,11 +477,10 @@ security issue is found:
   not a prerequisite for Prompts 10–13. Those steps can use manually entered
   and broker-confirmed property records, which remain the authoritative source.
   Do not implement Prompt 9 unless the user later asks.
-- The user confirmed that Prompts 10–13 can be considered without Prompt 9,
-  but explicitly directed not to start any of them yet. Wait for their next
-  instruction.
-  Prompt 8 is accepted by the user for current development use; its documented
-  production authorization blocker remains in force.
+- Prompts 10–13 were subsequently implemented after the user approved moving
+  past the Prompt 9 deferral. Their current development status is recorded in
+  the status table above; production rendering and printer-specific approval
+  remain open.
 
 Maintain or update a small implementation record in the repository, if one does not already exist and adding it does not conflict with project conventions. It should include:
 

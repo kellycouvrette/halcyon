@@ -17,7 +17,7 @@ import {
   Star,
   UsersRound,
 } from 'lucide-react'
-import { login, logout } from './actions'
+import { login, logout, requestPasswordRecovery } from './actions'
 import { hasDashboardSession, isDashboardLoginConfigured } from '@/lib/dashboard-auth'
 import { propertyRequest } from '@/lib/dashboard-properties'
 
@@ -54,7 +54,7 @@ const modules = [
 export default async function DashboardPage({
   searchParams,
 }: {
-  searchParams: Promise<{ error?: string; showResolved?: string }>
+  searchParams: Promise<{ error?: string; showResolved?: string; recovery?: string; reset?: string }>
 }) {
   const [sessionValid, params] = await Promise.all([hasDashboardSession(), searchParams])
 
@@ -74,13 +74,15 @@ export default async function DashboardPage({
           <p className="dashboard-login-intro">Sign in to continue to your Halcyon workspace.</p>
 
           {loginConfigured ? (
+            <>
+            {params.reset === 'complete' && <p className="dashboard-login-setup" role="status">Your password has been updated. Sign in with the new password.</p>}
             <form action={login} className="dashboard-login-form">
-              <label htmlFor="dashboard-username">Username</label>
+              <label htmlFor="dashboard-email">Email</label>
               <input
-                id="dashboard-username"
-                name="username"
-                type="text"
-                autoComplete="username"
+                id="dashboard-email"
+                name="email"
+                type="email"
+                autoComplete="email"
                 autoCapitalize="none"
                 spellCheck={false}
                 maxLength={254}
@@ -97,9 +99,9 @@ export default async function DashboardPage({
                 required
               />
 
-              {loginError && (
+              {(loginError || params.error === 'setup') && (
                 <p className="dashboard-login-error" role="alert">
-                  That username or password didn&apos;t match. Please try again.
+                  {params.error === 'setup' ? 'Sign-in is temporarily unavailable. Please try again.' : 'That email or password didn\'t match, or this account is not approved.'}
                 </p>
               )}
 
@@ -107,6 +109,13 @@ export default async function DashboardPage({
                 Sign in <ArrowRight size={16} aria-hidden="true" />
               </button>
             </form>
+            <form action={requestPasswordRecovery} className="dashboard-login-recovery">
+              <label htmlFor="recovery-email">Forgot your password?</label>
+              <input id="recovery-email" name="email" type="email" autoComplete="email" placeholder="Enter your account email" required />
+              <button type="submit">Email a password reset link</button>
+              {params.recovery === 'sent' && <p role="status">If that account is approved, a reset link will be sent.</p>}
+            </form>
+            </>
           ) : (
             <p className="dashboard-login-setup" role="status">
               Sign-in is not set up yet. Please contact your administrator.
