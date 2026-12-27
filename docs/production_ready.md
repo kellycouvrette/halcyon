@@ -5,7 +5,8 @@
 ## Launch decisions
 
 - Keep the existing Supabase project/database and Free plan. Do not prepare a second database, add services, or create a test Auth account.
-- Keep Resend in test mode. Email sending must fail closed unless `EMAIL_TEST_MODE=true`, `EMAIL_TEST_RECIPIENT` is set and is the sole recipient, and `EMAIL_FROM` uses `onboarding@resend.dev`.
+- Keep Resend in test mode. Email sending must fail closed unless `EMAIL_TEST_MODE=true`, `EMAIL_TEST_RECIPIENT` is set and is the sole recipient, `EMAIL_FROM` is an approved sender (`ginger@halcyonca.com` or the Resend test sender), and `EMAIL_REPLY_TO` is configured.
+- `halcyonca.com` is now verified in Resend. Test-mode mail may use `ginger@halcyonca.com` while still being restricted to `EMAIL_TEST_RECIPIENT`; production sending remains disabled until separately approved.
 - Do not create a Vercel Preview Deployment. Use the existing Vercel production project and halcyonca.com domain.
 - Do not deploy until the owner gives explicit approval. Do not configure a production Resend sender/domain, live Google Business Profile, or OpenAI.
 - The shared database may contain existing public-site data. Do not reset it, delete records, or use it for fake public listings/articles.
@@ -25,7 +26,7 @@ Reviewed authentication/session enforcement, server actions and API routes, Supa
 
 - Dashboard pages/actions and protected export routes check the signed-in active dashboard member. Ordinary database and private Storage requests use that member's JWT, so RLS remains in force. Public listing/blog paths use the publishable key and restricted anonymous policies.
 - `SUPABASE_SECRET_KEY` is referenced only by server-only database/auth modules and the local owner invitation script. `RESEND_API_KEY` and `CRON_SECRET` references are server-side. No secret is intentionally exposed with a `NEXT_PUBLIC_` name. A local source scan found no client code importing the server-only transport. Actual production bundle and deployment environment checks remain pending.
-- The daily check requires `CRON_SECRET`; it creates reminders/drafts and does not send email. Existing sends require human approval and revalidate eligibility. A fail-open configuration edge was found: a missing `EMAIL_TEST_MODE` would previously select normal consent-based recipients. `lib/resend-email.ts` now fails closed at the Resend boundary unless test mode is exactly enabled, the configured test recipient is the only recipient, and the sender is `onboarding@resend.dev`.
+- The daily check requires `CRON_SECRET`; it creates reminders/drafts and does not send email. Existing sends require human approval and revalidate eligibility. A fail-open configuration edge was found: a missing `EMAIL_TEST_MODE` would previously select normal consent-based recipients. `lib/resend-email.ts` now fails closed at the Resend boundary unless test mode is exactly enabled, the configured test recipient is the only recipient, and the sender is on the approved sender allowlist.
 - Marketing render routes require the dashboard session and same-origin requests, bound submitted draft size and selected photo size, and return a generic error when server rendering is unavailable. Vercel rendering now uses the approved `@sparticuz/chromium` package with Playwright. Large uploads may fail under platform request limits; no privileged fallback or data reset is used. Cloud failure behavior still needs live verification.
 - The first local production build logged a 401 for public blog reads. The anonymous query had requested all blog columns, including columns intentionally withheld by RLS. The query now selects only the explicitly granted public columns. The subsequent production build completed without that database denial and without changing grants or data.
 - No critical issue was identified in the reviewed local source paths after the email guard correction. Direct authorized-user RLS tests, eight-hour direct-token behavior, invitation/recovery, production secret/bundle review, and live operations cannot be established without the invited owner and deployment. Those checks are not marked passed.
@@ -46,7 +47,8 @@ Inspect values in Vercel without printing them. Configure the existing productio
 - `APP_BASE_URL` (`https://halcyonca.com`)
 - `EMAIL_TEST_MODE` (`true`)
 - `EMAIL_TEST_RECIPIENT`
-- `EMAIL_FROM` (`onboarding@resend.dev`)
+- `EMAIL_FROM` (`ginger@halcyonca.com`)
+- `EMAIL_REPLY_TO` (`gingercouvrette@yahoo.com`)
 - `RESEND_API_KEY` (server-only development/test sending key)
 - `CRON_SECRET` (server-only; only needed when the scheduled CRM job is enabled)
 
@@ -54,7 +56,7 @@ Inspect values in Vercel without printing them. Configure the existing productio
 
 For the first release, the required runtime names are `NEXT_PUBLIC_SUPABASE_URL`,
 `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, `SUPABASE_SECRET_KEY`, `APP_BASE_URL`,
-`EMAIL_TEST_MODE`, `EMAIL_TEST_RECIPIENT`, `EMAIL_FROM`, `RESEND_API_KEY`,
+`EMAIL_TEST_MODE`, `EMAIL_TEST_RECIPIENT`, `EMAIL_FROM`, `EMAIL_REPLY_TO`, `RESEND_API_KEY`,
 `GOOGLE_REVIEW_URL`, and (when the scheduler is enabled) `CRON_SECRET`.
 `EMAIL_MAILING_ADDRESS` has a safe code default and may override the footer
 address. `PLAYWRIGHT_EXECUTABLE_PATH` is local-only and deferred for Vercel.
