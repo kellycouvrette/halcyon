@@ -10,6 +10,42 @@ Services.
 `[CONFIRM]`, or `TODO` need real business details or a later
 implementation decision.
 
+## Current implementation addendum (2026-12-27)
+
+This brief remains the product-scope source of truth. The following items
+supersede the historical initial-authentication and email-provider wording
+below and describe the deployed first version:
+
+- The dashboard is deployed to the existing Vercel project at
+  `https://halcyonca.com`. The public website remains separate from the
+  protected dashboard routes.
+- Authentication uses invite-only Supabase email/password Auth with an active
+  `dashboard_users` membership allowlist. Public registration is disabled.
+  Protected pages, mutations, private Storage, and exports require an active
+  member and the signed eight-hour application session marker.
+- Supabase-hosted PostgreSQL and Storage remain the single backend. Ordinary
+  dashboard requests use the authenticated member JWT and RLS. The server-only
+  `SUPABASE_SECRET_KEY` is reserved for the protected CRM job and trusted
+  administration.
+- Resend is the email provider. The verified sender is
+  `ginger@halcyonca.com`; `EMAIL_REPLY_TO` is
+  `gingercouvrette@yahoo.com`. Development uses `EMAIL_TEST_MODE=true` and a
+  single `EMAIL_TEST_RECIPIENT`; production mode is supported but requires a
+  final one-recipient acceptance check before activation.
+- The CRM scheduler is GitHub Actions, invoked hourly and gated inside the app
+  to 3:00 AM `America/Los_Angeles`. It creates reminders and editable drafts;
+  it never sends automatically.
+- Implemented current modules include property management and public listing
+  synchronization, private photos, marketing/social/print exports, contacts
+  and milestones, CRM reminders, Resend drafts, synthetic review management,
+  and database-backed Blog and SEO posts with hero uploads. Prompt 9 AI property
+  lookup, Prompt 15 interaction/task management, Prompt 19 newsletters, live
+  Google Business Profile synchronization, and public review responses remain
+  deferred.
+- The deployed system still contains synthetic development fixtures. Real
+  client records should not be entered until the remaining production
+  acceptance checks are complete.
+
 ------------------------------------------------------------------------
 
 # 1. Product vision
@@ -73,22 +109,13 @@ implementation.
     dashboard URL must still require real authentication; an obscure URL
     is not an access-control measure. Do not switch branches without the
     user's direction.
--   **Initial authentication:** Skip the separate Supabase Auth step.
-    The `/dashboard` route itself presents a username/password login when
-    no valid session exists, then shows the dashboard after successful
-    sign-in. Compare against `DASHBOARD_USERNAME` and
-    `DASHBOARD_PASSWORD` configured only in local ignored environment
-    variables or Vercel environment settings; never hard-code defaults,
-    commit credentials, or publish them to client code. Use a
-    server-signed, HTTP-only, secure-in-production session cookie with an
-    eight-hour expiration, and verify it server-side before rendering
-    protected content or handling protected operations. This is a
-    single-account login, not a user-registration system. Do not add a
-    login link to the public website. Use a strong unique password and a
-    random session-signing key of at least 32 characters. This lightweight
-    login does not provide MFA or centralized rate limiting; do not
-    represent it as a full identity platform, and revisit the protection
-    model before exposing highly sensitive client data.
+-   **Authentication:** Use invite-only Supabase email/password Auth with an
+    active `dashboard_users` membership allowlist. Public registration is
+    disabled. Protected pages and operations require server-side membership
+    validation, a signed HTTP-only application session marker with an
+    eight-hour limit, and Supabase RLS for ordinary database/storage access.
+    Do not add a public dashboard link or expose privileged credentials to
+    client code. This initial release has no broader role-management UI or MFA.
 -   **Visual design:** Match the existing Halcyon website's visual
     language: colors, typography, logo, spacing, tone, and general
     aesthetic. Inspect the live website before implementing the design.
@@ -173,10 +200,10 @@ replace these choices without asking.
 | Frontend and backend | Existing Next.js App Router, React, and TypeScript | Use Next.js route handlers and server-side code for application APIs; do not add a separate backend framework for the initial version. |
 | Styling | Plain CSS or CSS Modules for dashboard UI | No Tailwind in dashboard files. Existing public website styling remains unchanged. |
 | Database | Supabase-hosted PostgreSQL free tier | Use version-controlled SQL migrations. |
-| Authentication | Single-account username/password checked by Next.js server code | Expected credentials are `DASHBOARD_USERNAME` and `DASHBOARD_PASSWORD`; sign sessions with `DASHBOARD_SESSION_SECRET`. Keep all three server-only and configure them in `.env.local` or Vercel environment settings. No registration or Supabase Auth. |
+| Authentication | Invite-only Supabase email/password Auth with `dashboard_users` membership checks | Public registration is disabled. Protected operations require an active member, an eight-hour application session marker, and RLS. Owner/admin invitations are generated by the local administrator script; there is no public registration or user-management screen. |
 | File storage | Supabase Storage free tier | Private-by-default property media and generated assets; expose only explicitly approved public outputs. |
 | AI | OpenAI API | API usage is an expected paid exception. Keep `OPENAI_API_KEY` server-side and configurable through environment variables. |
-| Email | Resend REST API using a server-side API key | Development uses `onboarding@resend.dev`, `EMAIL_TEST_MODE=true`, and a single test recipient. Require explicit human approval before each send. Do not configure production DNS in this step. |
+| Email | Resend REST API using a server-side API key | Verified sender is `ginger@halcyonca.com`; replies use `gingercouvrette@yahoo.com`. Development keeps `EMAIL_TEST_MODE=true` and a single test recipient. Production mode is supported only after explicit acceptance. Every send requires human approval and eligibility checks. |
 | Scheduled CRM check | GitHub Actions scheduled workflow, using the repository's available free allowance | Target 3:00 AM `America/Los_Angeles`; use a timezone-aware application check and idempotency. GitHub schedules are best-effort and may be delayed; they do not provide a precise-time/SLA guarantee. Revisit only if stronger reliability is required. |
 | Social/document rendering | Deterministic HTML/CSS; use Playwright for PDF/image rendering if needed | Confirm runtime compatibility before adding dependencies. Never create final text-heavy property graphics as uncontrolled flat AI images. |
 | Hosting and domain | Existing Next.js application deployed on Vercel; domain managed at GoDaddy | Preserve the current Vercel deployment. GoDaddy remains the registrar/DNS manager; domain routing to Vercel is separate from application/database hosting. Do not change production DNS or deployment settings without explicit approval. |
@@ -259,23 +286,25 @@ SUPABASE_SECRET_KEY=
 # Development migrations only; keep out of deployed application settings.
 SUPABASE_DB_URL=
 
-# Single dashboard account; choose strong values and keep server-side only.
-DASHBOARD_USERNAME=
-DASHBOARD_PASSWORD=
-DASHBOARD_SESSION_SECRET=
+# Supabase Auth and server-side administration.
 OPENAI_API_KEY=
 OPENAI_MODEL=
-GMAIL_CLIENT_ID=
-GMAIL_CLIENT_SECRET=
-GMAIL_REDIRECT_URI=
+RESEND_API_KEY=
+EMAIL_FROM=ginger@halcyonca.com
+EMAIL_REPLY_TO=gingercouvrette@yahoo.com
+EMAIL_TEST_RECIPIENT=
+EMAIL_TEST_MODE=true
+EMAIL_MAILING_ADDRESS=14282 Danielson Street, Poway, CA 92064
+GOOGLE_REVIEW_URL=https://search.google.com/local/writereview?placeid=ChIJ15khh5f724AR2D0HFP65-zo
 CRON_SECRET=
 ```
 
 Do not commit real `.env` files, API keys, OAuth tokens, service-role
-keys, dashboard credentials, session secrets, cron secrets, or client
-data. `SUPABASE_SECRET_KEY`, `SUPABASE_DB_URL`, `DASHBOARD_USERNAME`,
-`DASHBOARD_PASSWORD`, `DASHBOARD_SESSION_SECRET`, Resend API
-secrets/tokens, `OPENAI_API_KEY`, and `CRON_SECRET` are server-only.
+keys, session secrets, cron secrets, or client data. `SUPABASE_SECRET_KEY`,
+`SUPABASE_DB_URL`, Resend API secrets/tokens, `OPENAI_API_KEY`, and
+`CRON_SECRET` are server-only. `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` is
+publishable but is not an authorization mechanism; RLS and server-side
+membership checks remain required.
 
 ------------------------------------------------------------------------
 
@@ -679,13 +708,15 @@ applicable requirements for each campaign type.
 
 ## 6.6 Email integration
 
-Use the official Resend REST API with a server-side API key. Development uses
-`onboarding@resend.dev`, `EMAIL_TEST_MODE=true`, and restricts delivery to
-`EMAIL_TEST_RECIPIENT`. Do not send to real client recipients during testing.
+Use the official Resend REST API with a server-side API key. The verified
+sender is `ginger@halcyonca.com` and replies go to
+`gingercouvrette@yahoo.com`. Development uses `EMAIL_TEST_MODE=true` and
+restricts delivery to `EMAIL_TEST_RECIPIENT`; production mode is supported only
+after explicit acceptance. Do not send to real client recipients during testing.
 
-Production Resend use requires an approved Halcyon sending domain, SPF, DKIM,
-and DMARC configuration. This step does not modify DNS. Store delivery status
-and failures and provide unsubscribe and suppression handling.
+The `halcyonca.com` sending domain is verified in Resend. Store delivery status
+and failures and provide unsubscribe and suppression handling. Keep production
+mode disabled until the final one-recipient acceptance check passes.
 
 Keep the Resend API key server-side and use the provider-supported REST
 credential mechanism.

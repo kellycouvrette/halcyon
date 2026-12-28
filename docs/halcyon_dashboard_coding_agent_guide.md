@@ -2,94 +2,78 @@
 
 ## Purpose
 
-### Rendering verification update (2026-12-23)
+### Current release status (2026-12-27)
 
-Playwright is approved and installed as the only new direct dependency. Prompts
-11/13 now share `lib/marketing-document.ts` and `lib/marketing-renderer.ts`.
-The studio exports actual social PNGs and Letter flyer / two-page landscape
-tri-fold PDFs. Editable drafts and ordered photo selections are submitted to a
-protected server route. Rendered previews and downloads come from the same
-document and rendering pass; editing invalidates a prior preview/download.
-Blank contacts remain draft placeholders; supplied contact/disclosure copy
-requires confirmation. There is no individual public property route, so QR is
-omitted. Print drafts still require printer fold/margin/bleed approval.
+The dashboard is deployed to the existing `halcyonca.com` Vercel project and
+uses the existing Supabase Free project. Supabase email/password Auth is
+invite-only; active `dashboard_users` membership, server-side authorization,
+RLS, private property photos, and the eight-hour application session limit are
+implemented. The owner and an additional administrator have been invited and
+have signed in successfully. Do not enter real client data until the remaining
+production acceptance checks are complete.
 
-Verified with synthetic fixtures: PNG signatures and sizes; actual PDF
-signatures, page counts and MediaBoxes (612x792 and 792x612 points); rendered
-outside tri-fold in Edge's PDF viewer; five unique photo layout; required photo
-and event validation; unconfirmed contact rejection; oversized text rejection.
-Local browser verification passed signed-out export 401, signed-in PNG and PDF
-downloads, preview invalidation after edits, and 390px viewport width. No property
-records were changed by these checks. TypeScript and production build passed.
-Lint still has the existing `components/reveal.tsx` error; rendered PNG previews
-add one intentional raw-image warning. Re-run tests with
-`node scripts/verify-marketing.cjs` and (local server on port 3000)
-`node scripts/verify-marketing-ui.cjs`.
+Playwright rendering is prepared for Vercel with `playwright-core` and
+`@sparticuz/chromium`. The shared renderer produces actual social PNGs and
+flyer, tri-fold, open-house mailer, and rental-roundup PDFs. The deployed
+renderer has been exercised after the browser-bundle fix; large uploads and
+printer-specific fold/bleed approval remain deferred. The rental roundup is at
+`/dashboard/marketing/roundup` and uses four active rental properties per page.
 
-Local Windows rendering uses installed Microsoft Edge. Vercel cloud rendering
-is NOT verified/configured: stock Chromium is not assumed to fit the standard
-250 MB function bundle; Hobby memory is 2 GB. No paid service, compressed
-Chromium package, cloud browser, DNS change, or production deployment was added.
-The route requires an explicitly configured browser on Vercel and otherwise
-returns a visible setup error. Only one render per process runs at once; previews
-and files are kept in memory, with no permanent asset storage, and responses over
-4 MB are rejected. Hosting-wide concurrency/memory and real Linux deployment
-remain to be tested. Browser packaging will need review before deployment.
+Resend is the approved email provider. `ginger@halcyonca.com` is the verified
+sender and `gingercouvrette@yahoo.com` is the Reply-To address. Development
+test mode restricts delivery to `EMAIL_TEST_RECIPIENT`; production mode is now
+supported but should be enabled only after a final one-recipient acceptance
+test. All sends still require human approval and consent/suppression checks.
 
-Hosting references: https://vercel.com/docs/functions/limitations and
-https://vercel.com/docs/functions/configuring-functions/memory . Vercel's pricing
-page (https://vercel.com/pricing) states Hobby is for personal, non-commercial use;
-review the plan before running the real-estate business site in production.
-GoDaddy manages the domain, not the Vercel function runtime. No upgrade was made.
-
-The multi-property rental roundup is available at `/dashboard/marketing/roundup`.
-It deterministically includes active rental properties, places four listings on
-each page, and supports preview/PDF download. Generated asset/job persistence
-remains deferred; current exports have template version `halcyon-v1` and are not
-yet persisted as generated asset files in marketing job tables. Production
-auth/RLS requirements remain blockers. Prompt 14 is implemented for current
-development use; its production authorization blocker is recorded below.
+The CRM daily check runs from GitHub Actions hourly and performs work only at
+3:00 AM Pacific time. It is protected by `CRON_SECRET`, idempotent, retryable,
+and creates reminders/drafts without sending automatically. Google Business
+Profile synchronization, public review responses, OpenAI copy, and the Prompt
+19 newsletter workflow remain deferred. Blog and SEO management is implemented
+with database-backed posts and uploaded hero images.
 
 Use this guide together with **`halcyon_dashboard_product_brief.md`**. The product brief defines what the Halcyon dashboard should do. This guide defines how the coding agent must approach the work and provides the prompts to build it incrementally.
 
-### Current implementation status (2026-12-26)
+### Current implementation status (2026-12-27)
 
-This is the current project record. “Complete (development)” means the
-approved development workflow exists and was tested; production blockers remain
-listed explicitly.
+This is the current project record. Statuses distinguish implemented behavior,
+verified production behavior, and remaining acceptance work. The application is
+already deployed; entries marked `In progress` are not claims that the site is
+unusable, only that the final acceptance evidence is incomplete.
 
 | Step | Status | Current evidence and remaining scope |
 | --- | --- | --- |
 | Prompt 0 | Complete | Repository, brief, guide, configuration, and existing implementation were inspected. |
 | Prompt 1 | Complete | Existing Next.js/TypeScript foundation and environment structure are in use. |
-| Prompt 2 | Superseded for launch sign-in | The temporary username/password flow has been removed in the Step 1 work recorded in `production_ready.md`. Supabase Auth is implemented locally; live account and deployment checks remain pending. |
-| Prompt 3 | Superseded/deferred | Replaced by the Prompt 2 development sign-in decision; Supabase Auth was not implemented. |
+| Prompt 2 | Complete | Invite-only Supabase email/password Auth, active membership checks, sign-out, recovery, server-side route protection, and eight-hour application sessions are implemented and deployed. |
+| Prompt 3 | Superseded | The original authentication prompt was superseded by the approved Supabase Auth implementation; no separate legacy login is used. |
 | Prompt 4 | Complete | Supabase schema, versioned migrations, RLS/grants, and hosted migration verification are recorded below. |
-| Prompt 5 | Complete (development) | Property create/view/edit/archive works. Ordinary CRUD still uses the server-side secret-key transport and needs an approved authenticated RLS transition before production. |
+| Prompt 5 | Complete | Property create/view/edit/archive works through authenticated server-side requests subject to RLS. Anonymous users cannot access private property data or mutate dashboard records. |
 | Prompt 6 | Complete (development) | Private photos, signed URLs, cover selection, and display work; saved-photo reordering and alt-text editing remain deferred. |
 | Prompt 7 | Complete | Status history and private property events, including Pacific-time validation, are implemented and accepted. |
-| Prompt 8 | Complete (development) | Active, non-archived database properties feed public sale/rental pages with public fields only. Production authorization and a dedicated public API remain open items. |
+| Prompt 8 | Complete | Active, non-archived database properties feed public sale/rental pages with public fields only; cover photos use the public property-photo path. |
 | Prompt 9 | Deferred/skipped | AI property lookup was explicitly skipped. |
 | Prompt 10 | Partial (development) | `marketing_jobs` and the property output panel exist, but the current form records the website follow-up selection and does not yet provide a complete selectable checklist/status workflow for every listed output. |
-| Prompt 11 | Complete (development) | Marketing Studio templates, editable previews, PNG exports, rental roundup, and shared print rendering are implemented. Generated asset persistence and Vercel browser packaging remain open items. |
+| Prompt 11 | Complete | Marketing Studio templates, editable previews, PNG exports, rental roundup, and shared print rendering are implemented. Generated files are downloads rather than persisted marketing assets. |
 | Prompt 12 | Complete (development) | Optional server-side OpenAI copy suggestions exist. Deterministic text remains available without an API key. |
-| Prompt 13 | Complete (development) | Flyer, tri-fold, and open-house mailer templates render actual PDFs with editable content and selected photos. Printer-specific fold/bleed approval and production rendering remain open. |
-| Prompt 14 | Complete (development) | Contacts, search, edit/archive/delete, consent/suppression fields, synthetic fixtures, and milestone editing/linking are implemented. Production authorization remains open. |
+| Prompt 13 | Complete | Flyer, tri-fold, and open-house mailer templates render actual PDFs with editable content and selected photos. Printer-specific fold/bleed approval remains open. |
+| Prompt 14 | Complete | Contacts, search, edit/archive/delete, consent/suppression fields, synthetic fixtures, and milestone editing/linking are implemented with protected dashboard access. |
 | Prompt 15 | Deferred/skipped | Interaction timeline and manual task management were explicitly deferred. |
 | Prompt 16 | Complete (development) | Daily reminders, deterministic holidays, Pacific scheduling, GitHub Actions, idempotency, retry handling, and editable drafts are implemented and verified. |
-| Prompt 17 | Complete (development) | Resend REST sending, drafts, approval, test-mode restrictions, consent/suppression checks, send identifiers, and duplicate-send protection are implemented. Production sender/DNS setup is deferred. |
+| Prompt 17 | Complete | Resend REST sending, drafts, approval, sender/reply-to configuration, consent/suppression checks, send identifiers, duplicate-send protection, and production-mode support are implemented. The verified sender is `ginger@halcyonca.com`; keep test mode enabled until the final production send check. |
 | Prompt 18 | Complete (development) | Deterministic campaign templates and editable email approvals are implemented for the supported reminder and review-request types. Unsupported future campaign categories remain unimplemented. |
 | Prompt 19 | Deferred/skipped | Neighborhood newsletter/local-content workflow was explicitly deferred. Blog management was later added under Prompt 21, but no newsletter workflow exists. |
 | Prompt 20 | Complete (development) | Synthetic review monitoring, response drafting, neutral review requests, milestone triggers, and disconnected Google state are implemented. Official Google synchronization and public response publishing require authorization. |
-| Prompt 21 | Partial (development) | Blog and SEO workspace, database-backed Living Halcyon posts, editable section headings/paragraphs, hero uploads, and SEO fields are implemented. A complete site-wide SEO/quality audit, sitemap, structured data, and performance/accessibility pass remain open. |
-| Prompt 22 | Not started | Focused security, privacy, and reliability review/remediation has not been completed. |
-| Prompt 23 | Not started | End-to-end acceptance testing has not been completed. |
-| Prompt 24 | Not started | Deployment planning has not been completed. |
-| Prompt 25 | Not started | Controlled production deployment and post-deployment verification have not been performed. |
+| Prompt 21 | Complete (current scope) | Blog and SEO workspace, database-backed Living Halcyon posts, editable section headings/paragraphs, hero uploads, and SEO fields are implemented. Sitemap, structured data, and a full site-wide SEO/performance/accessibility audit remain future work. |
+| Prompt 22 | Complete locally/deployed | Focused security review, Supabase RLS/storage review, secret separation, route protection, and production environment review were completed. Ongoing cloud monitoring and full authenticated penetration testing remain out of scope. |
+| Prompt 23 | Partial | Core dashboard, public listing, CRM, email, marketing, and authentication workflows have been manually tested. A formal exhaustive end-to-end acceptance pass remains. |
+| Prompt 24 | Complete | Production environment variables, Vercel deployment, rollback procedure, Resend domain verification, and GitHub Actions scheduler configuration are prepared. |
+| Prompt 25 | In progress | The application is deployed and owner/admin sign-in works. Final acceptance still requires production RLS CRUD checks, one production-mode email acceptance test, scheduler confirmation, and cloud edge-case checks. |
 
-The development application remains synthetic-data only. Production readiness is
-blocked by the deferred production authentication/authorization model and
-unverified Vercel browser packaging. No production deployment has been claimed.
+The deployed application still contains synthetic development fixtures. Real
+client data should remain out of the system until the remaining Prompt 25
+acceptance checks pass. Production authentication and authorization are no
+longer deferred; they are implemented, deployed, and partially verified.
 
 The goal is to implement the product brief faithfully, safely, and in small verified steps—not to redesign the product or invent a new architecture.
 
@@ -207,12 +191,8 @@ Among other requirements in the product brief:
 ### Development clarification (2026-12-23)
 
 - Keep the current dashboard styling and development sign-in unchanged.
-- Production authentication and authorization are deferred, not waived.
-  Before final application acceptance (Prompt 23) or deployment, implement
-  and verify a production authentication system and server-side authorization
-  for every private page and operation. Obtain approval for the approach
-  before choosing a provider or changing the architecture. The current
-  development sign-in alone does not satisfy final acceptance.
+- This historical clarification is superseded by the invite-only Supabase Auth
+  implementation and the deployed production-readiness work recorded above.
 - Use npm for the approved ESLint setup; do not migrate or regenerate the
   existing pnpm lockfile as part of that task.
 
@@ -225,21 +205,12 @@ security issue is found:
 - **Dashboard visibility:** Keep it separate from public website pages
    and omit its login link from public navigation/header/footer. Protect
    it with real authentication and server-side authorization.
-- **Authentication decision (supersedes prior Supabase Auth selection):**
-   Skip Prompt 3 as originally written. `/dashboard` presents a username /
-   password form when signed out and the dashboard after successful
-   sign-in. Compare against `DASHBOARD_USERNAME` and `DASHBOARD_PASSWORD`
-   from server-only environment configuration; use
-   `DASHBOARD_SESSION_SECRET` to sign an expiring HTTP-only session cookie.
-   Never hard-code credentials, add default `username`/`password` values,
-   or expose secrets to client code. No registration system and no
-   Supabase Auth. Keep the route unlinked from public navigation/header/
-   footer. Enforce authentication in server-rendered pages and every
-   protected operation. Require a strong unique password and a random
-   session secret of at least 32 characters. Sessions expire after eight
-   hours. This lightweight login has no MFA or centralized rate limiting;
-   do not describe it as a full identity provider or expose highly
-   sensitive client data without revisiting that protection model.
+- **Authentication decision (current):** Use invite-only Supabase email/password
+   Auth with an active `dashboard_users` membership allowlist. No public
+   registration exists. Protected server-rendered pages, mutations, private
+   Storage, and exports require the signed-in active member and the eight-hour
+   application session marker. The original temporary username/password design
+   is historical and is not used by the deployed dashboard.
 - **Frontend/backend:** Reuse the existing Next.js App Router, React, and
    TypeScript. Use Next.js route handlers/server code initially; do not
    introduce a separate backend framework without asking.
@@ -250,18 +221,19 @@ security issue is found:
    merely to standardize; inspect and follow the current environment.
 - **Database/storage:** Supabase free-tier PostgreSQL and Supabase
    Storage; uploaded media private by default and version-controlled SQL
-   migrations. Authentication is the environment-configured single
-   username/password flow described above, not Supabase Auth.
+   migrations. Ordinary dashboard access uses the authenticated member JWT
+   and RLS. The server-only `SUPABASE_SECRET_KEY` is limited to the protected
+   daily job and trusted administration.
 - **OpenAI:** OpenAI API is the expected paid-usage exception. Use
    `OPENAI_API_KEY` from server-side environment configuration; the user
    will provide the value later. Never commit a real key. Track an empty
    placeholder in `.env.example`; use the ignored `.env.local` for real
    development secrets, not a tracked `.env`.
-- **Email:** Resend REST API with `RESEND_API_KEY` and `EMAIL_FROM` held
-   server-side. Development requires `EMAIL_TEST_MODE=true` and restricts
-   delivery to `EMAIL_TEST_RECIPIENT`; use `onboarding@resend.dev`. Require
-   explicit human approval before sending. Do not change DNS or configure the
-   production sender domain in Prompt 17.
+- **Email:** Resend REST API with server-only `RESEND_API_KEY`, verified
+   sender `ginger@halcyonca.com`, and `EMAIL_REPLY_TO=gingercouvrette@yahoo.com`.
+   Keep `EMAIL_TEST_MODE=true` for development to restrict delivery to
+   `EMAIL_TEST_RECIPIENT`; set it to `false` only after the production send
+   acceptance check. Require explicit human approval before sending.
 - **CRM schedule:** 3:00 AM `America/Los_Angeles` local time. Initial
    free scheduler is a GitHub Actions scheduled workflow, with
    timezone-aware application checks and idempotency. GitHub scheduling
@@ -562,6 +534,11 @@ Do not proceed to the next step. Wait for my approval.
 ## Prompt 2 — Build the branded dashboard shell
 
 ```text
+Historical prompt text below is retained for audit history. The deployed
+authentication implementation uses invite-only Supabase Auth and the current
+status table above is authoritative; do not implement the old username/password
+flow described in this historical prompt.
+
 Implement only the dashboard shell and visual foundation.
 
 Use the existing Halcyon website, https://www.halcyonca.com, as the brand reference. Do not invent a new brand identity. Inspect the available logo, colors, typography, and visual conventions. If you cannot reliably determine or access an asset or brand detail, tell me rather than guessing.
@@ -589,10 +566,12 @@ Define acceptance criteria first. After implementation, run the app and inspect 
 ## Prompt 3 — Superseded: Authentication is part of Prompt 2
 
 ```text
-This separate step is intentionally skipped. Implement the revised
-single-account username/password login within Prompt 2 as recorded in
-“Approved project decisions.” Do not implement Supabase Auth or run this
-prompt. Prompt 4 follows Prompt 2 once the user accepts the shell/login.
+This separate step is intentionally skipped. The historical single-account
+username/password design was superseded by the deployed invite-only Supabase
+Auth implementation. Do not implement this old prompt again. The remaining
+historical text below is retained only for audit context.
+Historical single-account wording is retained only for the record; do not reuse it.
+The old authentication wording is superseded; do not reuse it.
 ```
 
 ## Prompt 4 — Database foundation and initial schema

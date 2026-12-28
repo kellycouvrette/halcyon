@@ -2,8 +2,11 @@
 
 The existing Supabase-hosted PostgreSQL project is on the Free plan and is
 shared by the public website and private dashboard. Do not create a second
-project for launch. Use synthetic dashboard records until production
-authentication and authorization have been verified. Public property and blog
+project. The application is deployed at `https://halcyonca.com`; invite-only
+Supabase Auth, active `dashboard_users` membership checks, RLS, private
+property Storage, and the eight-hour application session marker are in use.
+Synthetic dashboard fixtures remain in the database; real client records are
+still deferred until final production acceptance. Public property and blog
 data is read from Supabase only through explicitly public access paths; the
 website's `lib/site-data.ts` content remains available as a fallback.
 
@@ -36,13 +39,12 @@ are displayed in `America/Los_Angeles` by future UI code. Update triggers
 maintain `updated_at` and `status_changed_at`.
 
 The initial Prompt 4 policy state was private: RLS enabled, no browser policies,
-and privileges revoked from `anon` and `authenticated`. The hosted database
-remains in that state until the reviewed Step 2 migration is applied. Local code
-now expects ordinary requests to use an authenticated member JWT; the service-
-role key bypasses RLS and is reserved for the protected daily job and trusted
-owner administration. Public listing access selects approved fields and
-enforces status, archive, and visibility conditions. Internal notes remain in
-their own table.
+and privileges revoked from `anon` and `authenticated`. The reviewed Step 2
+migrations are now applied. Ordinary requests use an authenticated member JWT;
+the service-role key bypasses RLS and is reserved for the protected daily job
+and trusted owner administration. Public listing access selects approved
+fields and enforces status, archive, and visibility conditions. Internal notes
+remain in their own table.
 
 Photo metadata, property contacts, lookup provenance, and other module-specific
 tables are added in their respective prompts.
@@ -51,9 +53,9 @@ Prompt 6 adds `property_photos` metadata only after the migration is applied. Th
 corresponding Supabase Storage bucket must be created as a private bucket named
 `property-photos` before uploads are enabled. Storage paths must be scoped under
 the property UUID; deleting a database association must not delete unrelated
-objects. The proposed Step 2 migration keeps this bucket private and limits
+objects. The applied Step 2 migration keeps this bucket private and limits
 anonymous reads to active, visible listing cover photos; member operations use
-RLS once that migration is applied.
+RLS.
 
 Prompt 6 implementation status: the migration, private upload endpoint, metadata
 validation, cover-photo constraint, and remove-association flow are implemented.
@@ -61,10 +63,9 @@ The prior Turbopack/PostCSS build failure did not reproduce in the user's local
 VS Code PowerShell terminal; that production build is accepted as passing.
 
 Prompt 10 adds `marketing_jobs`, a server-side output checklist, and queued job
-records. Only the website listing output is currently available; social posts,
-graphics, brochures, email, newsletter, and QR outputs are explicitly marked as
-coming later until their approved templates/workflows exist. No fake assets or
-download links are generated.
+records. Social graphics, print documents, rental roundups, and email workflows
+are now implemented in their later prompts. Generated files are rendered for
+preview/download and are not persisted as marketing asset files.
 
 Prompt 7 adds `property_status_history` and `property_events` in
 `migrations/20261223000400_create_property_history_and_events.sql`. Existing
@@ -96,10 +97,10 @@ migrations grant active members only table operations used by the dashboard,
 keep `crm_daily_runs` privileged, and change no existing rows or Storage objects.
 
 The Free plan does not provide Supabase Auth time-boxed sessions. The application
-rejects protected Next.js operations after eight hours, and the reported-applied
-RLS helper checks JWT `session_id` against original `auth.sessions.created_at`
-for direct API and private Storage requests. This function has not been exercised
-with an authenticated owner. The official [Supabase sessions guide](https://supabase.com/docs/guides/auth/sessions)
+rejects protected Next.js operations after eight hours, and the applied RLS
+helper checks JWT `session_id` against original `auth.sessions.created_at` for
+direct API and private Storage requests. Owner/admin sign-in has been exercised;
+an exhaustive direct-token expiry test remains a final acceptance check. The official [Supabase sessions guide](https://supabase.com/docs/guides/auth/sessions)
 documents session time-box availability by plan and the distinction between
 session lifetime and access-token expiry.
 
@@ -188,8 +189,10 @@ time is 3:00 AM in `America/Los_Angeles`.
 Prompt 18 adds deterministic email campaign templates and links eligible pending
 CRM reminders to editable rows in `email_drafts`. The protected daily-check
 endpoint creates drafts after the reminder check; it does not send them. Drafts
-remain editable until approval, and the existing Resend test-mode, consent,
-suppression, approval, and duplicate-send protections apply. Apply
+remain editable until approval. Resend test mode restricts delivery to
+`EMAIL_TEST_RECIPIENT`; production mode is supported only when explicitly set
+to `false` and still applies consent, suppression, approval, and duplicate-send
+protections. Apply
 `20261223001100_link_reminders_to_email_drafts.sql` before using the link, and
 apply `20261223001200_seed_today_anniversary_fixture.sql` if the synthetic Jamie
 Smith fixture is needed for today's anniversary test. These migrations are
@@ -246,53 +249,29 @@ request frequency key remains one request per contact per calendar year.
 Apply `20261223001400_create_contact_milestones.sql` after the Prompt 20 review
 migration. It includes clearly labeled synthetic Jamie and Taylor fixtures for
 daily-check verification; no real historical records are added.
-# Dashboard sign-in (production readiness Step 1)
+# Dashboard authentication and authorization (current)
 
 The app uses invite-only Supabase Auth with an explicit `dashboard_users`
-membership allowlist. Public signup is not used. The initial owner account must
-be invited through Supabase Auth; adding another user later means inviting that
-person and adding an active membership row. No user-management screen is part
-of this release.
+membership allowlist. Public signup is disabled. The owner and an additional
+administrator have been invited and have signed in. Future users are added by
+generating an Auth invite and inserting an active `owner`, `admin`, or `member`
+membership row through trusted administration; there is no public registration
+or user-management screen.
 
-Apply `20261226000100_create_dashboard_users.sql` only after the Step 3 backup
-and migration review. Then invite the owner in Supabase Auth and add the
-returned Auth user UUID and email as the first `owner` membership using the
-Supabase SQL Editor:
+The applied migrations are:
 
-```sql
-insert into public.dashboard_users (user_id, email, role, is_active)
-values ('<AUTH_USER_UUID>', '<OWNER_EMAIL>', 'owner', true);
-```
+- `20261226000100_create_dashboard_users.sql`
+- `20261226000200_dashboard_member_rls.sql`
+- `20261226000300_enforce_eight_hour_dashboard_sessions.sql`
 
-For each later approved administrator or member, use the same process with
-role `admin` or `member`. To revoke access, set `is_active = false` and revoke
-the Auth user's sessions in Supabase. The table allows each authenticated user
-to read only their own active membership; membership writes are reserved to the
-service role / trusted SQL administration.
-
-Configure these exact Auth redirect URLs in Supabase before testing recovery:
+The configured Auth callback URLs are:
 
 - `http://localhost:3000/dashboard/auth/callback`
 - `https://halcyonca.com/dashboard/auth/callback`
 
-`APP_BASE_URL` must match the current environment base URL. Keep the callback
-URL in the Supabase allowlist; no sign-up route exists in the application. The
-recovery email uses Supabase Auth's configured email delivery. Recovery and
-invitation delivery need a working Auth email provider/template.
-
-On the Free plan, Supabase Auth's time-boxed session setting is unavailable.
-Keep signups disabled and email/password enabled, and review the recovery/invite
-email templates and sender configuration. The app enforces an absolute eight-
-hour signed session marker on every Next.js protected operation. The owner
-reports the RLS helper migration that checks JWT `session_id` against
-`auth.sessions.created_at` applied; direct owner-session behavior remains
-pending until an authenticated owner is available.
-
-Names of application variables: `NEXT_PUBLIC_SUPABASE_URL`,
-`NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, `APP_BASE_URL`. The service-role
-`SUPABASE_SECRET_KEY` remains server-only for the protected daily check, owner
-administration, and session-marker signing. Ordinary database and private
-Storage access use a verified member JWT after the Step 2 migration is applied.
-The owner reports RLS now checks both active membership and the original Auth
-session age for direct Supabase API requests. A private photo signed URL is a
-separate bearer credential and remains usable until its configured expiry.
+The app enforces an absolute eight-hour signed session marker on every Next.js
+protected operation. Direct Supabase API and private Storage access also use
+the authenticated member JWT and RLS session-age helper. A private photo signed
+URL remains usable until its configured expiry. `SUPABASE_SECRET_KEY` is
+server-only and limited to the protected CRM job and trusted administration;
+ordinary dashboard CRUD does not use it.
