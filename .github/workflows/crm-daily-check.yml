@@ -1,6 +1,6 @@
 name: CRM daily check
 on:
-  # GitHub schedules use UTC. Temporarily test at 1 PM Pacific.
+  # GitHub schedules use UTC. The endpoint performs work only during hour 3
   # in America/Los_Angeles, so this remains correct across daylight-saving time.
   schedule:
     - cron: '0 * * * *'
@@ -9,7 +9,7 @@ jobs:
   run:
     runs-on: ubuntu-latest
     steps:
-      - name: Run the 1 PM Pacific check
+      - name: Run the 3 AM Pacific check
         env:
           APP_BASE_URL: ${{ secrets.APP_BASE_URL }}
           CRON_SECRET: ${{ secrets.CRON_SECRET }}
