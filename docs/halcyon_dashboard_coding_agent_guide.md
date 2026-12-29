@@ -2,7 +2,7 @@
 
 ## Purpose
 
-### Current release status (2026-12-27)
+### Current release status (2026-12-29)
 
 The dashboard is deployed to the existing `halcyonca.com` Vercel project and
 uses the existing Supabase Free project. Supabase email/password Auth is
@@ -25,16 +25,18 @@ test mode restricts delivery to `EMAIL_TEST_RECIPIENT`; production mode is now
 supported but should be enabled only after a final one-recipient acceptance
 test. All sends still require human approval and consent/suppression checks.
 
-The CRM daily check runs from GitHub Actions hourly and performs work only at
-3:00 AM Pacific time. It is protected by `CRON_SECRET`, idempotent, retryable,
-and creates reminders/drafts without sending automatically. Google Business
+The CRM daily check runs from GitHub Actions every four hours. The protected
+endpoint uses the current Pacific calendar date and `crm_daily_runs` to perform
+the work once per successful date; later retries return a successful duplicate
+response. It is idempotent, retryable, and creates reminders/drafts without
+sending automatically. Google Business
 Profile synchronization, public review responses, OpenAI copy, and the Prompt
 19 newsletter workflow remain deferred. Blog and SEO management is implemented
 with database-backed posts and uploaded hero images.
 
 Use this guide together with **`halcyon_dashboard_product_brief.md`**. The product brief defines what the Halcyon dashboard should do. This guide defines how the coding agent must approach the work and provides the prompts to build it incrementally.
 
-### Current implementation status (2026-12-27)
+### Current implementation status (2026-12-29)
 
 This is the current project record. Statuses distinguish implemented behavior,
 verified production behavior, and remaining acceptance work. The application is
@@ -59,7 +61,7 @@ unusable, only that the final acceptance evidence is incomplete.
 | Prompt 13 | Complete | Flyer, tri-fold, and open-house mailer templates render actual PDFs with editable content and selected photos. Printer-specific fold/bleed approval remains open. |
 | Prompt 14 | Complete | Contacts, search, edit/archive/delete, consent/suppression fields, synthetic fixtures, and milestone editing/linking are implemented with protected dashboard access. |
 | Prompt 15 | Deferred/skipped | Interaction timeline and manual task management were explicitly deferred. |
-| Prompt 16 | Complete (development) | Daily reminders, deterministic holidays, Pacific scheduling, GitHub Actions, idempotency, retry handling, and editable drafts are implemented and verified. |
+| Prompt 16 | Complete (development) | Daily reminders, deterministic holidays, Pacific-date idempotency, four-hour GitHub Actions retries, retry handling, and editable drafts are implemented. Scheduler deployment should be observed after the workflow change. |
 | Prompt 17 | Complete | Resend REST sending, drafts, approval, sender/reply-to configuration, consent/suppression checks, send identifiers, duplicate-send protection, and production-mode support are implemented. The verified sender is `ginger@halcyonca.com`; keep test mode enabled until the final production send check. |
 | Prompt 18 | Complete (development) | Deterministic campaign templates and editable email approvals are implemented for the supported reminder and review-request types. Unsupported future campaign categories remain unimplemented. |
 | Prompt 19 | Deferred/skipped | Neighborhood newsletter/local-content workflow was explicitly deferred. Blog management was later added under Prompt 21, but no newsletter workflow exists. |
@@ -234,9 +236,9 @@ security issue is found:
    Keep `EMAIL_TEST_MODE=true` for development to restrict delivery to
    `EMAIL_TEST_RECIPIENT`; set it to `false` only after the production send
    acceptance check. Require explicit human approval before sending.
-- **CRM schedule:** 3:00 AM `America/Los_Angeles` local time. Initial
-   free scheduler is a GitHub Actions scheduled workflow, with
-   timezone-aware application checks and idempotency. GitHub scheduling
+- **CRM schedule:** every four hours through the free GitHub Actions scheduled
+   workflow. The protected endpoint uses the current
+   `America/Los_Angeles` date and successful-run idempotency. GitHub scheduling
    is best-effort, may be delayed, and does not provide an SLA; surface
    failures and revisit a paid/always-on scheduler only if stronger
    reliability is required. The job creates drafts/reminders only and
@@ -898,7 +900,7 @@ Requirements:
 - Show results in a simple daily action queue.
 - Create drafts or reminders only; never send messages automatically.
 
-Use the approved schedule of 3:00 AM `America/Los_Angeles` local time. Use the approved GitHub Actions scheduled workflow within its free allowance, with an application-level timezone check and idempotency. Document that GitHub schedule execution is best-effort and may be delayed; surface missed/failed runs. Do not add a different scheduler without approval.
+Use the approved GitHub Actions scheduled workflow every four hours within its free allowance. The protected endpoint uses the current Pacific date and successful-run idempotency. Document that GitHub schedule execution is best-effort and may be delayed; surface missed/failed runs. Do not add a different scheduler without approval.
 
 Test date boundaries, time zones, duplicate prevention, retry behavior, and failure reporting. Report exact evidence and wait for approval.
 ```
@@ -1205,3 +1207,81 @@ Do not begin the next step. Give me the verification report and wait for approva
 # Final instruction
 
 The objective is a dependable, maintainable dashboard that is genuinely easy for the broker to use. **Correctness and verified progress matter more than speed.** Do not build ahead, do not guess at major decisions, and do not call a step complete until it has actually been checked.
+
+## Calendar implementation status
+
+The native calendar is implemented through the existing dashboard, Supabase,
+RLS, authentication, and Resend architecture. The additive migrations are:
+
+- `20261228000100_create_calendar.sql` — canonical events, attendees, delivery ledger, and base RLS.
+- `20261228000200_fix_calendar_insert_returning.sql` — organizer visibility for `INSERT ... RETURNING`.
+- `20261228000300_calendar_invitation_lifecycle.sql` — participant removal history, cancellation notices, and attendee lifecycle policies.
+
+Implemented locally: personal calendar views, owner/admin calendar browsing,
+Business & CRM overlays, Today upcoming events, direct assignments, internal
+pending invitations, self-only accept/decline, external attendee selection,
+`.ics` appointment attachments, explicit
+preview/send actions, Resend test-recipient restrictions, delivery idempotency,
+and cancellation/update delivery states.
+
+Acceptance/release verification remains open. It requires controlled owner,
+admin, and member sessions to verify event ownership, oversight visibility,
+member restrictions, direct assignment, internal RSVP, removal notices,
+external delivery, duplicate prevention, eight-hour expiry, and direct Data
+API authorization. It also requires desktop/mobile UI checks and confirmation
+that existing public pages remain unchanged. No test account, real invitation,
+or external email should be created as a substitute for those controlled
+checks. The current environment has no Supabase CLI or `psql`, and its local
+verification credentials do not correspond to a Supabase Auth user.
+
+### Calendar enhancement update (2026-12-29)
+
+`20261229000100_add_dashboard_user_names.sql` is an additive migration for
+optional `dashboard_users.first_name` and `last_name` values. New invite
+acceptance asks for both names, and the dashboard profile control shows initials
+and provides sign-out. Existing users with null names remain valid and can be
+updated through the recovery/profile flow or the Supabase Table Editor.
+
+External appointment emails now include an `.ics` attachment without
+custom HTML Accept/Decline buttons. The organizer UI no longer records
+external responses manually. Resend delivery idempotency remains unchanged.
+
+Calendar week layouts now use day columns, include a three-day mode, and choose
+three-day mode as the mobile default. Apply the profile migration with
+`supabase db push --dry-run` followed by `supabase db push`. Controlled-user,
+live Resend, and hosted deployment checks remain separate acceptance work.
+### Calendar remaining implementation and verification
+
+Remaining implementation work is limited to an optional inbound response
+integration. Native `.ics` Yes/No/Maybe actions send a reply to the organizer's
+email; they do not call the dashboard. Updating Supabase from those native
+responses would require an approved inbound email/calendar provider webhook,
+which is not currently configured. Internal dashboard invitees can still RSVP
+through the dashboard; native external calendar responses remain email-only.
+
+Remaining verification:
+
+- Apply and inspect `20261229000100_add_dashboard_user_names.sql` in Supabase.
+- Test owner, admin, and member RLS boundaries for calendar visibility,
+  assignment, editing, invitation, and self-only RSVP.
+- Test external invitation delivery with `EMAIL_TEST_RECIPIENT`, including the
+  organizer-specific `From` and `Reply-To`, `.ics` attachment, update, and
+  cancellation messages.
+- Verify duplicate-send prevention through repeated clicks and retries.
+- Verify desktop month/week/agenda layouts, mobile three-day default, event
+  popup close control, CRM overlay ordering, and keyboard accessibility.
+- Confirm eight-hour expiry, production Vercel rendering, public-site
+  regression safety, and scheduler behavior after deployment.
+
+Calendar Resend messages use the authenticated organizer's address as both
+`From` and `Reply-To`. Resend must have that sender/domain verified; test mode
+no longer restricts calendar recipients to `EMAIL_TEST_RECIPIENT`. If the
+organizer does not use an `@halcyonca.com` address, the message is sent from
+the verified `meetings@halcyonca.com` address with Reply-To set to the
+organizer. CRM unsubscribe and suppression checks remain active.
+
+Internal dashboard invitees now receive the same `.ics` appointment email as
+external invitees after the organizer explicitly confirms **Send emails now**
+after saving. Internal invitees retain dashboard Accept/Decline controls;
+external attendees do not have organizer-side response buttons. Calendar view
+selection is a dropdown rather than separate mode links.

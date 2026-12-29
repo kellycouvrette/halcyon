@@ -45,10 +45,17 @@ export async function requestPasswordRecovery(formData: FormData) {
 export async function updateRecoveredPassword(formData: FormData) {
   const password = formData.get('password')
   if (typeof password !== 'string' || password.length < 12 || password.length > 1024) redirect('/dashboard/reset-password?error=password')
+  const firstName = String(formData.get('first_name') || '').trim()
+  const lastName = String(formData.get('last_name') || '').trim()
+  if ((firstName && (firstName.length > 80 || !/^[\p{L}\p{M} .'-]+$/u.test(firstName))) || (lastName && (lastName.length > 80 || !/^[\p{L}\p{M} .'-]+$/u.test(lastName)))) redirect('/dashboard/reset-password?error=name')
   const user = await getDashboardUser()
   if (!user) redirect('/dashboard?error=invalid')
   const supabase = await createDashboardAuthClient()
   const { error } = await supabase.auth.updateUser({ password })
   if (error) redirect('/dashboard/reset-password?error=failed')
+  if (firstName && lastName) {
+    const { error: profileError } = await supabase.from('dashboard_users').update({ first_name:firstName, last_name:lastName }).eq('user_id', user.id).eq('is_active', true)
+    if (profileError) redirect('/dashboard/reset-password?error=profile')
+  }
   redirect('/dashboard?reset=complete')
 }

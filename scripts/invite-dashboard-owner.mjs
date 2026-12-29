@@ -25,7 +25,7 @@ const key = process.env.SUPABASE_SECRET_KEY
 const appBaseUrl = process.env.APP_BASE_URL
 if (!url || !key || !appBaseUrl) throw new Error('Supabase server configuration is missing.')
 const base = new URL(appBaseUrl)
-if (base.protocol !== 'https:' || base.hostname !== 'halcyonca.com') {
+if (base.origin !== 'https://www.halcyonca.com') {
   throw new Error('Set APP_BASE_URL to the live HTTPS dashboard origin before generating the invitation.')
 }
 const prompt = createInterface({ input: stdin, output: stdout })

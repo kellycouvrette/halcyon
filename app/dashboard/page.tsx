@@ -9,7 +9,6 @@ import {
   FileText,
   LayoutDashboard,
   LockKeyhole,
-  LogOut,
   MapPin,
   MessageCircle,
   Settings2,
@@ -17,12 +16,15 @@ import {
   Star,
   UsersRound,
 } from 'lucide-react'
-import { login, logout, requestPasswordRecovery } from './actions'
-import { hasDashboardSession, isDashboardLoginConfigured } from '@/lib/dashboard-auth'
+import { login, requestPasswordRecovery } from './actions'
+import { getDashboardAccessContext, hasDashboardSession, isDashboardLoginConfigured } from '@/lib/dashboard-auth'
 import { propertyRequest } from '@/lib/dashboard-properties'
+import { acknowledgeCalendarCancellation, respondCalendarInvitation } from './calendar/actions'
+import { DashboardProfileMenu } from '@/components/dashboard-profile-menu'
 
 const navigation = [
   { label: 'Today', icon: LayoutDashboard, active: true },
+  { label: 'Calendar', icon: CalendarDays, href: '/dashboard/calendar' },
   { label: 'Properties', icon: Building2, href: '/dashboard/properties' },
   { label: 'CRM & Contacts', icon: UsersRound, href: '/dashboard/contacts' },
   { label: 'Marketing Studio', icon: Sparkles, href: '/dashboard/marketing' },
@@ -169,6 +171,36 @@ export default async function DashboardPage({
     'Follow-ups': { count: dueFollowUps.length, note: 'Due or overdue client follow-ups' },
   } as const
 
+  const access = await getDashboardAccessContext()
+  const calendarEvents = access ? await propertyRequest<{id:string;organizer_id:string;title:string;all_day:boolean;starts_at:string|null;start_date:string|null;end_date:string|null}[]>(
+    'calendar_events?status=eq.active&select=id,organizer_id,title,all_day,starts_at,start_date,end_date&limit=300',
+  ).catch(() => []) : []
+  const calendarAttendees = access ? await propertyRequest<{event_id:string;user_id:string;response_status:string}[]>(
+    `calendar_attendees?user_id=eq.${access.user.id}&removed_at=is.null&response_status=in.(accepted,assigned)&select=event_id,user_id,response_status&limit=300`,
+  ).catch(() => []) : []
+  const pendingCalendarInvitations = access ? await propertyRequest<{id:string;event_id:string}[]>(
+    `calendar_attendees?user_id=eq.${access.user.id}&removed_at=is.null&mode=eq.invited&response_status=eq.pending&select=id,event_id&limit=100`,
+  ).catch(() => []) : []
+  const calendarCanceledEvents = access ? await propertyRequest<{id:string;title:string}[]>(
+    'calendar_events?status=eq.canceled&select=id,title&order=canceled_at.desc&limit=300',
+  ).catch(() => []) : []
+  const calendarNoticeRows = access ? await propertyRequest<{id:string;event_id:string;removed_at:string|null}[]>(
+    `calendar_attendees?user_id=eq.${access.user.id}&cancellation_seen_at=is.null&select=id,event_id,removed_at&limit=300`,
+  ).catch(() => []) : []
+  const participantEventIds = new Set(calendarAttendees.map(attendee => attendee.event_id))
+  const todayPacific = new Intl.DateTimeFormat('en-CA',{timeZone:'America/Los_Angeles',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date())
+  const upcomingEvents = calendarEvents.filter(event =>
+    (event.organizer_id === access?.user.id || participantEventIds.has(event.id)) &&
+    (event.all_day ? (event.end_date || '') > todayPacific : (event.starts_at || '') >= new Date().toISOString()),
+  ).sort((a,b) => (a.starts_at || a.start_date || '').localeCompare(b.starts_at || b.start_date || '')).slice(0,8)
+  const missingInvitationIds = [...new Set(pendingCalendarInvitations.map(attendee=>attendee.event_id).filter(id=>!calendarEvents.some(event=>event.id===id)))]
+  const additionalInvitationEvents = missingInvitationIds.length ? await propertyRequest<typeof calendarEvents>(
+    `calendar_events?id=in.(${missingInvitationIds.join(',')})&status=eq.active&select=id,organizer_id,title,all_day,starts_at,start_date,end_date`,
+  ).catch(()=>[]) : []
+  const invitationItems = pendingCalendarInvitations.map(attendee=>({attendee,event:[...calendarEvents,...additionalInvitationEvents].find(event=>event.id===attendee.event_id)})).filter(item=>item.event)
+  const calendarNotices = calendarNoticeRows.map(attendee=>({attendee,event:calendarEvents.find(event=>event.id===attendee.event_id)||calendarCanceledEvents.find(event=>event.id===attendee.event_id)}))
+    .filter(item=>item.event&&(item.attendee.removed_at||calendarCanceledEvents.some(event=>event.id===item.attendee.event_id)))
+
   return (
     <div className="dashboard-shell">
       <aside className="dashboard-sidebar" aria-label="Dashboard navigation">
@@ -216,15 +248,7 @@ export default async function DashboardPage({
       <div className="dashboard-main">
         <header className="dashboard-topbar">
           <div className="dashboard-breadcrumb">Workspace <ChevronRight size={14} aria-hidden="true" /> Today</div>
-          <div className="dashboard-topbar-actions">
-            <span className="dashboard-preview-pill"><span /> Private workspace</span>
-            <form action={logout}>
-              <button className="dashboard-signout" type="submit">
-                <LogOut size={15} aria-hidden="true" />
-                <span>Sign out</span>
-              </button>
-            </form>
-          </div>
+          <div className="dashboard-topbar-actions"><span className="dashboard-preview-pill"><span /> Private workspace</span><DashboardProfileMenu firstName={access?.firstName} lastName={access?.lastName} email={access?.user.email||'Halcyon user'}/></div>
         </header>
 
         <div className="dashboard-content">
@@ -299,6 +323,15 @@ export default async function DashboardPage({
                 <h3>No activity to show yet</h3>
                 <p>Property updates will appear here after the property workspace is available.</p>
               </div>
+            </article>
+            <article className="dashboard-panel dashboard-calendar-panel">
+              <div className="dashboard-panel-heading"><div><p className="dashboard-section-kicker">YOUR CALENDAR</p><h2>Upcoming events</h2></div><Link className="dashboard-panel-link" href="/dashboard/calendar">Open calendar</Link></div>
+              {upcomingEvents.length ? <div className="dashboard-approval-list">{upcomingEvents.map(event => <Link href={`/dashboard/calendar#event-${event.id}`} key={event.id}><strong>{event.title}</strong><span>{event.all_day ? event.start_date : new Intl.DateTimeFormat('en-US',{timeZone:'America/Los_Angeles',dateStyle:'medium',timeStyle:'short'}).format(new Date(event.starts_at!))}</span></Link>)}</div> : <p>No upcoming appointments on your calendar.</p>}
+            </article>
+            {calendarNotices.length>0&&<article className="dashboard-panel dashboard-calendar-panel"><div className="dashboard-panel-heading"><h2>Schedule changes</h2><Link href="/dashboard/calendar#calendar-notices">Open calendar</Link></div>{calendarNotices.map(({attendee,event})=><div className="calendar-invitation" key={attendee.id}><span>{event!.title}: {attendee.removed_at?'you were removed':'event canceled'}</span><form action={acknowledgeCalendarCancellation}><input type="hidden" name="attendee_id" value={attendee.id}/><button type="submit">Dismiss</button></form></div>)}</article>}
+            <article className="dashboard-panel dashboard-calendar-panel">
+              <div className="dashboard-panel-heading"><div><p className="dashboard-section-kicker">CALENDAR</p><h2>Event invitations ({invitationItems.length})</h2></div><Link className="dashboard-panel-link" href="/dashboard/calendar#invitations">Open invitations</Link></div>
+              {invitationItems.length ? <div className="calendar-today-invitations">{invitationItems.map(({attendee,event})=><div key={attendee.id}><Link href={`/dashboard/calendar#invitations`}>{event!.title}</Link><div className="calendar-response-actions">{(['accepted','declined'] as const).map(response=><form action={respondCalendarInvitation} key={response}><input type="hidden" name="attendee_id" value={attendee.id}/><input type="hidden" name="response" value={response}/><button type="submit">{response==='accepted'?'Accept':'Decline'}</button></form>)}</div></div>)}</div> : <p>No pending event invitations.</p>}
             </article>
           </section>
 

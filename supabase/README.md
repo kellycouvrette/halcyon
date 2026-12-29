@@ -160,8 +160,10 @@ References: [Supabase migrations](https://supabase.com/docs/guides/deployment/da
 [RLS](https://supabase.com/docs/guides/database/postgres/row-level-security),
 [pricing and free-tier limits](https://supabase.com/pricing).
 
-Prompt 16 adds `crm_daily_runs` and `crm_reminders` for an idempotent 3:00 AM
-America/Los_Angeles check. The current check supports birthdays, home-purchase
+Prompt 16 adds `crm_daily_runs` and `crm_reminders` for an idempotent daily
+America/Los_Angeles check. GitHub Actions invokes the protected endpoint every
+four hours; the endpoint uses the current Pacific date and the database's
+successful-run record instead of relying on a specific clock hour. The current check supports birthdays, home-purchase
 anniversaries, due follow-ups, holidays, and upcoming open-house events. Lease
 reminders, past-client check-ins, and interaction-based reminders remain
 deferred because their lease or Prompt 15 interaction data is not yet
@@ -169,22 +171,34 @@ implemented. The check creates reminders and editable email drafts only; it
 never sends email automatically.
 
 For a local manual run, start the app with `npm run dev`, then call the
-protected endpoint with the configured `CRON_SECRET` and the manual override:
+protected endpoint with the configured `CRON_SECRET`:
 
 ```powershell
 $cronSecret = (Get-Content .env.local | Where-Object { $_ -match '^CRON_SECRET=' } | Select-Object -First 1) -replace '^CRON_SECRET=', ''
 $headers = @{
   Authorization = "Bearer $cronSecret"
-  'x-run-manually' = 'true'
 }
 Invoke-RestMethod -Method Post `
   -Uri 'http://localhost:3000/api/crm/run-daily-check' `
   -Headers $headers
 ```
 
-The override is for development verification only. Scheduled GitHub Actions
-runs call the same endpoint hourly; the endpoint executes only when the local
-time is 3:00 AM in `America/Los_Angeles`.
+The same command is safe to repeat: once today's Pacific run is successful,
+later calls return a successful duplicate response and do not create duplicate
+reminders. GitHub Actions runs the endpoint at `0 */4 * * *` UTC. A scheduled
+run is considered successful when the protected endpoint returns HTTP 200;
+duplicate responses are expected and are not workflow failures.
+
+To recreate the scheduler setup from scratch, open the repository's GitHub
+Settings → Secrets and variables → Actions and add these repository secrets:
+
+- `APP_BASE_URL` = `https://www.halcyonca.com`
+- `CRON_SECRET` = the same random secret configured in the production Vercel environment
+
+The workflow file is `.github/workflows/crm-daily-check.yml`. It runs on the
+default branch at four-hour UTC intervals and can also be started with
+**Run workflow**. Manual dispatch uses the same protected endpoint and is safe
+to repeat. Do not put either secret in the repository or in the workflow YAML.
 
 Prompt 18 adds deterministic email campaign templates and links eligible pending
 CRM reminders to editable rows in `email_drafts`. The protected daily-check
@@ -249,6 +263,26 @@ request frequency key remains one request per contact per calendar year.
 Apply `20261223001400_create_contact_milestones.sql` after the Prompt 20 review
 migration. It includes clearly labeled synthetic Jamie and Taylor fixtures for
 daily-check verification; no real historical records are added.
+
+The calendar/profile update adds optional `first_name` and `last_name` columns
+to `dashboard_users`, permits an active user to update only their own names,
+and uses those names for the dashboard profile initials. Apply it after the
+existing dashboard authorization migrations:
+
+```powershell
+supabase db push --dry-run
+supabase db push
+```
+
+Migration file: `20261229000100_add_dashboard_user_names.sql`. Existing users
+remain valid with null names; populate them in the Supabase Table Editor or by
+the account recovery form. The invitation/reset flow asks new users for both
+names before they choose a password. Calendar external invitations now include
+an attached `halcyon-appointment.ics` file without custom HTML Accept/Decline
+buttons. Internal dashboard invitees receive the same `.ics`
+after the organizer explicitly confirms sending after save, while retaining
+dashboard RSVP controls. Calendar recipients are no longer limited to
+`EMAIL_TEST_RECIPIENT`; unsubscribe and suppression checks remain active.
 # Dashboard authentication and authorization (current)
 
 The app uses invite-only Supabase Auth with an explicit `dashboard_users`
@@ -264,10 +298,15 @@ The applied migrations are:
 - `20261226000200_dashboard_member_rls.sql`
 - `20261226000300_enforce_eight_hour_dashboard_sessions.sql`
 
-The configured Auth callback URLs are:
+Previously recorded Auth callback URLs are:
 
 - `http://localhost:3000/dashboard/auth/callback`
 - `https://halcyonca.com/dashboard/auth/callback`
+
+The invitation utility requires `APP_BASE_URL=https://www.halcyonca.com`
+and builds `https://www.halcyonca.com/dashboard/auth/callback`. Local
+`APP_BASE_URL` uses `www`, and the owner confirmed the `www` callback is on
+the hosted Supabase Auth redirect allowlist.
 
 The app enforces an absolute eight-hour signed session marker on every Next.js
 protected operation. Direct Supabase API and private Storage access also use
@@ -275,3 +314,90 @@ the authenticated member JWT and RLS session-age helper. A private photo signed
 URL remains usable until its configured expiry. `SUPABASE_SECRET_KEY` is
 server-only and limited to the protected CRM job and trusted administration;
 ordinary dashboard CRUD does not use it.
+
+## Calendar checkpoint 2
+
+`migrations/20261228000100_create_calendar.sql` is additive. It creates one
+canonical event table, an attendee table, and an invitation delivery ledger.
+It adds a narrow active-user lookup policy and column grants on
+`dashboard_users`. It does not alter or delete existing event, property, CRM,
+email, or Storage records. Calendar operations use the authenticated member
+session; the migration's RLS policies distinguish viewing from managing,
+assignment, and self-only RSVP. The existing eight-hour membership helper is
+used by the new policies.
+
+The owner applied `20261228000100_create_calendar.sql`. Apply each subsequent
+calendar migration manually after reviewing the SQL. In PowerShell from
+the repository root, with the Supabase CLI already linked to the existing
+project:
+
+```powershell
+supabase db push --dry-run
+supabase db push
+```
+
+Do not use `db reset` on the hosted project. The owner applied
+`20261228000100`, confirmed the calendar loads locally, and observed an event
+creation failure recorded below. Local TypeScript, targeted lint, and build
+checks passed. Live RLS behavior and owner/admin oversight remain unverified
+until controlled-user tests are completed. Internal RSVP controls and external
+invitation delivery are implemented below; live delivery remains subject to
+the configured Resend test-recipient restriction.
+
+`20261228000200_fix_calendar_insert_returning.sql` corrected the reported
+calendar event creation failure. The first calendar policy rejected event
+creation with HTTP 403 / PostgreSQL 42501.
+`INSERT ... RETURNING` checks SELECT RLS on the new row, while the original
+`STABLE` visibility helper can read a snapshot that does not yet contain it.
+The follow-up policy checks the organizer directly. It preserves the active
+membership and eight-hour requirements and does not broaden other users'
+access or modify data. The owner reports saving an event locally; the hosted
+migration history and direct-assignment operations have not been independently
+verified here.
+
+Calendar event editing now lets owners and administrators add or remove direct
+assignments to active dashboard users. A related CRM contact is only a record
+link; it does not invite the contact. Pending invitations, RSVP, and external
+Resend delivery are scheduled for the next calendar checkpoint. Direct
+assignments do not send email.
+
+### Calendar invitations checkpoint
+
+`20261228000300_calendar_invitation_lifecycle.sql` adds a nullable
+`removed_at` timestamp to existing attendee rows, replaces the two uniqueness
+indexes so a removed attendee can later be invited again without deleting
+history, and updates the attendee trigger and RLS policies. Existing rows stay
+active, and no event, CRM, or delivery records are deleted. The migration lets
+an attendee acknowledge a cancellation notice. Only the invited dashboard user can
+accept or decline their own internal invitation. Organizer access to view a
+calendar does not grant RSVP rights.
+
+The owner applied this migration. A direct Data API check confirmed the
+calendar attendee lifecycle columns and delivery table are present. Anonymous
+read and write checks against all three calendar tables returned PostgreSQL
+`42501`, as intended. The Supabase CLI and `psql` are not available in this
+environment, so migration-ledger inspection was not possible here.
+
+Internal invitations appear in Calendar and Today's Event Invitations queue
+until accepted or declined. Accepted invitations and direct assignments appear
+on the recipient's personal calendar; pending and declined invitations do not.
+Removing an attendee or canceling an event creates an in-app schedule-change
+notice. External attendees can be selected from eligible CRM contacts or added
+by email. Appointment invitations are operational messages: a manually entered
+address does not require marketing consent, but CRM unsubscribe and suppression
+flags block sending. Calendar invitation sends are restricted to
+`EMAIL_TEST_RECIPIENT` even when the existing email-draft workflow uses
+`EMAIL_TEST_MODE=false`. Real external calendar sending needs separate
+release approval. The organizer must preview the message,
+check the confirmation box, and click Send; event creation/editing never sends.
+The privileged database transport is used only by the authenticated organizer
+send action to lock and record the invitation delivery ledger. An uncertain
+send remains locked until Resend activity is reviewed to avoid duplicates.
+
+Post-migration owner/admin/member workflow tests remain pending: the local
+verification credentials do not correspond to a Supabase Auth account, and no
+test account or invitation was created. Therefore internal invite creation,
+acceptance, decline, removal notices, authenticated RLS boundaries, and the
+Resend delivery were not falsely marked as passed. The application checks pass
+TypeScript, targeted ESLint, and production build. Playwright is not installed
+in this environment.

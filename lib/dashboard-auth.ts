@@ -66,14 +66,14 @@ export async function getDashboardAccessContext() {
     if (error || !user) return null
     const { data: membership, error: membershipError } = await supabase
       .from('dashboard_users')
-      .select('user_id, role, is_active')
+      .select('user_id, role, is_active, first_name, last_name')
       .eq('user_id', user.id)
       .eq('is_active', true)
       .maybeSingle()
     if (membershipError || !membership || !['owner', 'admin', 'member'].includes(membership.role)) return null
     const { data: { session }, error: sessionError } = await supabase.auth.getSession()
     if (sessionError || !session || session.user.id !== user.id) return null
-    return { user, accessToken: session.access_token }
+    return { user, accessToken: session.access_token, role: membership.role, firstName: membership.first_name as string|null, lastName: membership.last_name as string|null }
   } catch {
     return null
   }

@@ -1,24 +1,21 @@
 name: CRM daily check
 on:
-  # GitHub schedules use UTC. The endpoint performs work only during hour 3
-  # in America/Los_Angeles, so this remains correct across daylight-saving time.
+  # The endpoint uses the current America/Los_Angeles date and is idempotent.
+  # Four-hour retries avoid relying on a single GitHub schedule invocation.
   schedule:
-    - cron: '0 * * * *'
+    - cron: '0 */4 * * *'
   workflow_dispatch:
 jobs:
   run:
     runs-on: ubuntu-latest
     steps:
-      - name: Run the 3 AM Pacific check
+      - name: Run the CRM daily check
         env:
           APP_BASE_URL: ${{ secrets.APP_BASE_URL }}
           CRON_SECRET: ${{ secrets.CRON_SECRET }}
         run: |
           set -euo pipefail
           headers=(-H "Authorization: Bearer $CRON_SECRET" -H "Content-Type: application/json")
-          if [[ "$GITHUB_EVENT_NAME" == "workflow_dispatch" ]]; then
-            headers+=(-H "x-run-manually: true")
-          fi
           result=$(curl --silent --show-error --write-out $'\nHTTP_STATUS:%{http_code}' \
             -X POST "$APP_BASE_URL/api/crm/run-daily-check" \
             "${headers[@]}")
@@ -27,9 +24,5 @@ jobs:
           echo "$response"
           if [[ "$http_status" != "200" ]]; then
             echo "CRM endpoint returned HTTP $http_status; expected HTTP 200."
-            exit 1
-          fi
-          if [[ "$response" == *'"skipped":true'* ]]; then
-            echo "CRM endpoint skipped the run; treating this workflow as failed."
             exit 1
           fi

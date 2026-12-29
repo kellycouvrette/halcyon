@@ -32,9 +32,10 @@ below and describe the deployed first version:
   `gingercouvrette@yahoo.com`. Development uses `EMAIL_TEST_MODE=true` and a
   single `EMAIL_TEST_RECIPIENT`; production mode is supported but requires a
   final one-recipient acceptance check before activation.
-- The CRM scheduler is GitHub Actions, invoked hourly and gated inside the app
-  to 3:00 AM `America/Los_Angeles`. It creates reminders and editable drafts;
-  it never sends automatically.
+- The CRM scheduler is GitHub Actions, invoked every four hours. The protected
+  endpoint uses the current `America/Los_Angeles` date and a successful-run
+  record for idempotency. It creates reminders and editable drafts; it never
+  sends automatically.
 - Implemented current modules include property management and public listing
   synchronization, private photos, marketing/social/print exports, contacts
   and milestones, CRM reminders, Resend drafts, synthetic review management,
@@ -204,7 +205,7 @@ replace these choices without asking.
 | File storage | Supabase Storage free tier | Private-by-default property media and generated assets; expose only explicitly approved public outputs. |
 | AI | OpenAI API | API usage is an expected paid exception. Keep `OPENAI_API_KEY` server-side and configurable through environment variables. |
 | Email | Resend REST API using a server-side API key | Verified sender is `ginger@halcyonca.com`; replies use `gingercouvrette@yahoo.com`. Development keeps `EMAIL_TEST_MODE=true` and a single test recipient. Production mode is supported only after explicit acceptance. Every send requires human approval and eligibility checks. |
-| Scheduled CRM check | GitHub Actions scheduled workflow, using the repository's available free allowance | Target 3:00 AM `America/Los_Angeles`; use a timezone-aware application check and idempotency. GitHub schedules are best-effort and may be delayed; they do not provide a precise-time/SLA guarantee. Revisit only if stronger reliability is required. |
+| Scheduled CRM check | GitHub Actions scheduled workflow, using the repository's available free allowance | Run every four hours; use the current `America/Los_Angeles` date and a successful-run record for idempotency. GitHub schedules are best-effort and may be delayed. Revisit only if stronger reliability is required. |
 | Social/document rendering | Deterministic HTML/CSS; use Playwright for PDF/image rendering if needed | Confirm runtime compatibility before adding dependencies. Never create final text-heavy property graphics as uncontrolled flat AI images. |
 | Hosting and domain | Existing Next.js application deployed on Vercel; domain managed at GoDaddy | Preserve the current Vercel deployment. GoDaddy remains the registrar/DNS manager; domain routing to Vercel is separate from application/database hosting. Do not change production DNS or deployment settings without explicit approval. |
 
@@ -640,14 +641,12 @@ email integration is connected and authorized.
 
 ## 6.4 Morning CRM review
 
-Run the scheduled check at 3:00 AM in `America/Los_Angeles` local time
-(the user's requested 3 AM Pacific time; observe daylight-saving time).
-The initial scheduler is a free GitHub Actions scheduled workflow, with
-an application-level timezone check and idempotency to prevent duplicate
-work. GitHub may delay scheduled runs, so show failures or missed runs
-in the dashboard and do not claim exact-time guarantees. Revisit a paid
-or always-on scheduler only if stronger timing/reliability guarantees
-are later required.
+Run the scheduled check every four hours through the free GitHub Actions
+workflow. The protected endpoint uses the current `America/Los_Angeles`
+calendar date and `crm_daily_runs` to prevent duplicate work after retries.
+GitHub may delay scheduled runs, so show failures or missed runs in the
+dashboard and do not claim exact-time guarantees. Revisit a paid or always-on
+scheduler only if stronger timing/reliability guarantees are later required.
 
 The job should identify: - Birthdays coming up within the configured
 lead time. - Holidays or seasonal campaigns configured by the broker. -
@@ -939,7 +938,7 @@ does not mean automatically gathering local events, neighborhood facts,
 or geographically targeted newsletter material. Initial user-initiated
 content work is property-driven: after adding/updating a property, the
 broker selects social-media and/or flyer/tri-fold outputs. Separately,
-the 3 AM CRM check prepares email drafts for the broker to review and
+the daily CRM check prepares email drafts for the broker to review and
 explicitly send. Automated local-news/newsletter sourcing and
 geography-dependent content are deferred; confirm service areas and
 approved sources before implementing that later scope.
