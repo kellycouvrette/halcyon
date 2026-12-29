@@ -15,6 +15,18 @@ const date = (value: string) => /^\d{4}-\d{2}-\d{2}$/.test(value) &&
   new Date(`${value}T00:00:00Z`).toISOString().slice(0,10) === value
 const read = (form: FormData, name: string) => String(form.get(name) || '').trim()
 const nextDate = (value: string) => new Date(Date.parse(`${value}T00:00:00Z`) + 86400000).toISOString().slice(0,10)
+const calendarFormFields = ['title','category','starts_at','ends_at','start_date','end_date','location','description','property_id','contact_id','all_day']
+
+function redirectCreateFormError(form: FormData, message: string) {
+  const query = new URLSearchParams({ error: message, create: '1' })
+  for (const field of calendarFormFields) {
+    const value = form.get(field)
+    if (typeof value === 'string' && value) query.set(field, value)
+  }
+  if (message.includes('date and time')) query.set('field', read(form, 'starts_at') ? 'ends_at' : 'starts_at')
+  else if (message.includes('end must be after')) query.set('field', 'ends_at')
+  redirect(`/dashboard/calendar?${query.toString()}`)
+}
 
 async function actor() {
   const context = await getDashboardAccessContext()
@@ -172,7 +184,9 @@ export async function saveCalendarEvent(form: FormData) {
       }
     }
   } catch (error) {
-    redirect(`/dashboard/calendar?error=${encodeURIComponent(error instanceof Error ? error.message : 'Could not save the event.')}`)
+    const message = error instanceof Error ? error.message : 'Could not save the event.'
+    if (!id) redirectCreateFormError(form, message)
+    redirect(`/dashboard/calendar?error=${encodeURIComponent(message)}`)
   }
   revalidatePath('/dashboard/calendar')
   revalidatePath('/dashboard')

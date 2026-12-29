@@ -1,7 +1,11 @@
+'use client'
+
+import { useState } from 'react'
 import { SiteImage } from '@/components/site-image'
 import type { Property } from '@/lib/site-data'
 
 export function PropertyCard({ property }: { property: Property }) {
+  const [confirming, setConfirming] = useState(false)
   const className = "group flex flex-col overflow-hidden border border-border bg-card transition-shadow hover:shadow-lg"
   const content = (
     <>
@@ -33,7 +37,21 @@ export function PropertyCard({ property }: { property: Property }) {
     </>
   )
 
-  return property.zillowUrl
-    ? <a href={property.zillowUrl} target="_blank" rel="noopener noreferrer" className={className}>{content}</a>
-    : <article className={className}>{content}</article>
+  if (!property.zillowUrl) return <article className={className}>{content}</article>
+
+  return <>
+    <button type="button" className={`${className} w-full text-left`} onClick={() => setConfirming(true)}>
+      {content}
+    </button>
+    {confirming && <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4" role="presentation" onClick={() => setConfirming(false)}>
+      <div className="w-full max-w-md border border-border bg-card p-6 shadow-2xl" role="dialog" aria-modal="true" aria-labelledby={`listing-link-${property.slug}`} onClick={event => event.stopPropagation()}>
+        <h2 id={`listing-link-${property.slug}`} className="font-serif text-2xl text-foreground">Open Zillow listing?</h2>
+        <p className="mt-3 break-all text-sm text-muted-foreground">Would you like to be redirected to {property.zillowUrl}?</p>
+        <div className="mt-6 flex flex-wrap gap-3">
+          <a href={property.zillowUrl} target="_blank" rel="noopener noreferrer" className="bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground" onClick={() => setConfirming(false)}>Continue to Zillow</a>
+          <button type="button" className="border border-border px-4 py-2 text-sm text-foreground" onClick={() => setConfirming(false)}>Cancel</button>
+        </div>
+      </div>
+    </div>}
+  </>
 }

@@ -22,6 +22,9 @@ type DatabaseProperty = {
   bathrooms: number | null
   square_footage: number | null
   listing_start_date: string | null
+  external_listing_url?: string | null
+  external_listing_link?: string | null
+  zillow_url?: string | null
 }
 
 type PropertyPhoto = {
@@ -43,9 +46,21 @@ export async function getPublicProperties(filter?: ListingFilter): Promise<SiteP
 
   const category = filter === 'for-sale' ? 'sale' : filter === 'for-rent' ? 'rental' : null
   const categoryFilter = category ? `&listing_category=eq.${category}` : ''
-  const records = await publicPropertyRequest<DatabaseProperty[]>(
-    `properties?select=id,street_address,unit_number,city,state,zip_code,display_address,listing_category,status,price,bedrooms,bathrooms,square_footage,listing_start_date&status=eq.active&archived_at=is.null${categoryFilter}&order=updated_at.desc&limit=100`,
-  )
+  const baseQuery = `properties?select=id,street_address,unit_number,city,state,zip_code,display_address,listing_category,status,price,bedrooms,bathrooms,square_footage,listing_start_date&status=eq.active&archived_at=is.null${categoryFilter}&order=updated_at.desc&limit=100`
+  let records = await publicPropertyRequest<DatabaseProperty[]>(baseQuery)
+  // The listing URL is an optional field in existing deployments. Read the
+  // known URL column variants without making older databases unable to render
+  // public listings.
+  for (const column of ['external_listing_url', 'external_listing_link', 'zillow_url']) {
+    try {
+      records = await publicPropertyRequest<DatabaseProperty[]>(
+        baseQuery.replace('listing_start_date', `listing_start_date,${column}`),
+      )
+      break
+    } catch {
+      // Try the next compatible column name.
+    }
+  }
   if (records.length === 0) return []
 
   const ids = records.map((property) => property.id)
@@ -78,6 +93,7 @@ export async function getPublicProperties(filter?: ListingFilter): Promise<SiteP
       address: `${property.city}, ${property.state} ${property.zip_code}`,
       date: property.listing_start_date ?? '',
       image: imageUrl,
+      zillowUrl: property.external_listing_url || property.external_listing_link || property.zillow_url || undefined,
     }
   }))
 }

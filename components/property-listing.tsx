@@ -36,7 +36,11 @@ export async function PropertyListing({ title, subtitle, filter, active }: Props
 
   const listingsByAddress = new Map(legacyProperties.map((property) => [addressKey(property), property]))
   for (const property of dashboardProperties) {
-    listingsByAddress.set(addressKey(property), property)
+    const key = addressKey(property)
+    const legacy = listingsByAddress.get(key)
+    // Keep a legacy Zillow URL as a safe fallback while older rows are being
+    // populated with their database external listing link.
+    listingsByAddress.set(key, { ...legacy, ...property, zillowUrl: property.zillowUrl || legacy?.zillowUrl })
   }
   const list = [...listingsByAddress.values()]
 
